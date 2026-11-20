@@ -1,23 +1,34 @@
-<p align="center"><img src="Icon/oruri-1024.png" width="160" alt="Oruri icon: a blue ōruri singing on a branch"></p>
+<p align="center"><img src="Icon/banner.png" width="100%" alt="Oruri: a blue ōruri singing on a branch"></p>
 
-<h1 align="center">Oruri</h1>
+<p align="center"><b>Speak. The text appears.</b></p>
 
-<p align="center">Hold a key, talk, and the text lands in whatever Mac app you're using.</p>
+<p align="center">Dictation for macOS: hold a key, speak, and the text lands in the app you're using.<br>It also transcribes audio and video files you drag in, on your own Mac or in the cloud.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-14%2B-1E50A2" alt="macOS 14 or later">
-  <img src="https://img.shields.io/badge/Swift-5.9-1E50A2" alt="Swift 5.9">
-  <img src="https://img.shields.io/badge/license-GPL--3.0-1E50A2" alt="GPL-3.0 license">
-  <img src="https://img.shields.io/badge/built%20with-Claude%20Code-C99A1E" alt="Built with Claude Code">
+  <img src="https://img.shields.io/badge/macOS-14%2B-1E50A2?style=flat-square&logo=apple&labelColor=0F2350" alt="macOS 14 or later">
+  <img src="https://img.shields.io/badge/Swift-5.9-1E50A2?style=flat-square&logo=swift&logoColor=white&labelColor=0F2350" alt="Swift 5.9">
+  <img src="https://img.shields.io/badge/license-GPL--3.0-1E50A2?style=flat-square&labelColor=0F2350" alt="GPL-3.0 license">
+  <img src="https://img.shields.io/badge/built%20with-Claude%20Code-C99A1E?style=flat-square&labelColor=0F2350" alt="Built with Claude Code">
+  <img src="https://img.shields.io/badge/project-portfolio-1E50A2?style=flat-square&labelColor=0F2350" alt="Portfolio project">
 </p>
 
+<p align="center"><a href="https://github.com/dev-seiji/oruri-app/actions/workflows/qa.yml"><img src="https://img.shields.io/github/actions/workflow/status/dev-seiji/oruri-app/qa.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=QA&labelColor=0F2350" alt="QA"></a></p>
+
 <p align="center">🇺🇸 English · <a href="README.es.md">🇪🇸 Español</a> · <a href="README.pt-BR.md">🇧🇷 Português</a> · <a href="README.ja.md">🇯🇵 日本語</a></p>
+
+<p align="center"><b><a href="#features">Features</a> &nbsp;|&nbsp; <a href="#get-started">Get started</a> &nbsp;|&nbsp; <a href="#privacy">Privacy</a> &nbsp;|&nbsp; <a href="#how-it-was-built">How it was built</a> &nbsp;|&nbsp; <a href="#license">License</a></b></p>
 
 Oruri is a macOS dictation app written in SwiftUI: hold a key, talk, and the text lands in whatever app you're using.
 It also transcribes audio and video files you drop on it, one after another.
 
-A personal portfolio project, vibe coded with Claude Code. It isn't distributed as a ready-made app: build it from the
-source (see Get started below).
+<p align="center"><a href="video/oruri.mp4"><img src="video/capa.png" width="80%" alt="Watch the Oruri video"></a></p>
+<p align="center"><sub>Oruri in 40 seconds (click to watch, with sound)</sub></p>
+
+<p align="center"><img src="screenshots/home-light.png" width="49%" alt="Home in light mode"> <img src="screenshots/home-dark.png" width="49%" alt="Home in dark mode"></p>
+<p align="center"><sub>Oruri's Home in light and dark mode: the song line moves with your voice.</sub></p>
+
+> [!NOTE]
+> A portfolio project, vibe coded with Claude Code: there's no ready-made app to download. Build it from source (see [Get started](#get-started)).
 
 **Current version: 0.7.1** — full release notes in [CHANGELOG.md](CHANGELOG.md) and in the app under Settings › Updates.
 
@@ -41,35 +52,39 @@ source (see Get started).
 
 ## Features
 
-- **Dictation anywhere** — hold your key (fn by default) to talk, release to insert the text in the focused app.
-  Pick the key by name (Fn, Command, Option, Control, Shift) and, if you want, the side (left, right or either),
-  or record a combined shortcut such as ⌃⇧ or ⌃⇧D (any key except Esc, F1–F12, Backspace and Enter).
-  Double-tap for hands-free mode; Esc cancels.
-- **Transcription engines**
-  - On-device with Apple's `SpeechAnalyzer` + `SpeechTranscriber` (macOS 26+, falls back to `SFSpeechRecognizer` on older systems) —
-    punctuated text, no key needed, audio never leaves the Mac.
-  - Cloud: Groq (Whisper large v3 / turbo) with your own API key, stored in the Keychain.
-- **File queue** — drop audio or video files (WAV, MP3, M4A, MP4, MOV…) on Home, pick them with the folder button, or use *Open With › Oruri*;
-  they're converted and transcribed one after another.
-- **Text pipeline** — spoken punctuation ("comma", "vírgula", "new line"…), filler-word removal, numbers as digits
-  (English and Portuguese, including versions and decimals such as 0.2.1), a custom dictionary with sound-alike correction.
-- **Spoken corrections** — say the wrong part, a correction phrase and the right part ("pro Pedro, errei, pro Paulo",
-  "na quinta, quer dizer, na sexta", "…amanhã, né? Não, amanhã, depois de amanhã") and only the corrected version is kept.
-  Several corrections in a row work too; the last one wins. Simple cases are handled by fixed rules, with no AI.
-- **AI cleanup (optional)** — Groq (fast, in the cloud, same key as transcription) or a local Ollama model cleans every dictated text. It may only fix punctuation, capitals and spelling and apply spoken
-  corrections; if it changes a number, name, negation or word, drops part of the sentence or rewrites it, the transcript is kept.
-- **Delivery** — paste with ⌘V or type into any app you can write in, including Electron and Chromium apps
-  (Claude, ChatGPT, Chrome, Slack); keep or restore the clipboard; a "Copied · ⌘V" notice in the recording bubble
-  when there's nowhere to paste or Accessibility is off; very long recordings are only copied; verbatim mode in AI and terminal apps.
-- **Blank audio** — recordings and files with no speech are detected by their volume and dropped instead of transcribed.
-- **Start in the menu bar** — optional: open without the window, staying in the Dock and the menu bar.
-- **Interface** — a side rail with Home, History, Usage and Help (opens on hover with names; the menu button keeps it open);
-  on Home, a song line that moves with your voice (click it to record), microphone and model pickers, and the latest
-  dictations in serif like a notebook; Settings in a drawer with expandable sections; Dictionary, Pro, appearance (System,
-  Light, Dark) and Settings in the top bar; Usage with limit bars and costs; Help with FAQ, a guide to each screen, search and contact.
-- **Languages** — the interface in English, Español, Português or 日本語 (Settings › Advanced › Language), switching
-  on the spot; English by default. Translations live in `Localization/translations.txt`.
-- **History** — shows what the recognizer heard ("Heard: …") when it differs from the final text; saved locally, searchable, retry failed transcriptions, retention limits, post-record shell hook.
+### Dictate
+
+- **Hold a key and talk in any app.** Release it and the text lands where your cursor is. You pick the key (Fn, Command, Option, Control or Shift, on either side) or a combined shortcut such as ⌃⇧D (any key except Esc, F1–F12, Backspace and Enter). Double-tap for hands-free; Esc cancels.
+- **Correct yourself out loud.** Say the wrong part, a correction phrase and the right part ("pro Pedro, errei, pro Paulo", "na quinta, quer dizer, na sexta") and only the corrected version is kept. Several corrections in a row work too (the last one wins), and simple cases are handled by fixed rules, with no AI.
+- **Delivers anywhere.** Pastes with ⌘V or types, including in Electron and Chromium apps (Claude, ChatGPT, Chrome, Slack), and keeps or restores the clipboard. With nowhere to paste or Accessibility off, the bubble shows "Copied · ⌘V"; very long recordings are only copied, and AI and terminal apps get the text verbatim.
+- **Skips audio with no speech.** Silent recordings and files are detected by their volume and dropped instead of transcribed.
+
+### Transcribe
+
+- **Transcribes on your Mac or in the cloud.** On the Mac, with Apple's recognizer (`SpeechAnalyzer` + `SpeechTranscriber` on macOS 26+, `SFSpeechRecognizer` before that): punctuated text, no key, and the audio never leaves the computer. In the cloud, with Groq (Whisper large v3 / turbo) and your own key stored in the Keychain.
+- **Drop audio and video files to transcribe.** WAV, MP3, M4A, MP4, MOV and more go into a queue from Home, the folder button or *Open With › Oruri*, and are converted and transcribed one after another.
+- **Understands spoken punctuation.** "comma", "new line", "vírgula"… become marks; filler words go away; numbers become digits (English and Portuguese, including versions and decimals such as 0.2.1); and a custom dictionary fixes sound-alike words.
+- **AI cleanup, if you want it.** Groq (fast, in the cloud, same key as transcription) or a local Ollama model fixes punctuation, capitals and spelling and applies spoken corrections. If the AI changes a number, name, negation or word, drops part of the sentence or rewrites it, the original transcript is kept.
+
+### The app
+
+- **Can live in the menu bar.** Optional: opens without the window, staying in the Dock and the menu bar.
+- **A calm interface, like a notebook.** A side rail (Home, History, Usage, Help) that opens on hover, with a menu button that keeps it open; on Home, a song line that moves with your voice (click it to record), microphone and model pickers, and your latest dictations in serif. Settings in a drawer with expandable sections; Dictionary, Pro, appearance (System, Light, Dark) and Settings in the top bar; Usage with limit bars and costs; Help with FAQ, a guide to each screen, search and contact.
+- **Speaks four languages.** The interface in English, Español, Português or 日本語 (Settings › Advanced › Language), switching on the spot; English by default. Translations live in `Localization/translations.txt`.
+- **Keeps your history on your Mac.** Shows what the recognizer heard ("Heard: …") when it differs from the final text, with search, retry for failed transcriptions, retention limits and a post-record shell command.
+
+### Engines side by side
+
+| | On the Mac (Apple) | Groq | Ollama |
+|---|---|---|---|
+| **What it does** | Transcribes | Transcribes and cleans up text | Only cleans up text |
+| **Speed** | Fast | The fastest | Depends on your Mac |
+| **Privacy** | Nothing leaves the Mac | Audio and text go to Groq | Nothing leaves the Mac |
+| **Cost** | Free | Free within the daily limits | Free |
+| **Needs a key** | No | Yes (free) | No |
+| **Needs internet** | No | Yes | Only to download the model |
+
+**Which one?** Full privacy: On the Mac + Ollama. Top speed: Groq for both. You can mix them, for example transcribe on the Mac and clean up with Groq.
 
 ## Privacy
 
@@ -100,11 +115,18 @@ source (see Get started).
    or install [Ollama](https://ollama.com) for AI cleanup that stays on your Mac.
 4. Hold fn and talk.
 
+> [!TIP]
+> Want to try it without setting anything up? The on-device engine needs no key and no internet: open the app, grant the permissions and hold fn.
+
+> [!IMPORTANT]
+> Without the Accessibility permission Oruri can't paste: the text stays on the clipboard and the bubble shows "Copied · ⌘V".
+
 To check everything after a change, run `./qa.sh`: tests, the translation check, the build and a launch check.
 
-macOS ties Microphone, Speech Recognition and Accessibility permissions to the app's signature. `build-app.sh` signs
-with the first local code-signing certificate whose name ends in **Local Signing** (for example *Oruri Local Signing*) when one exists in your keychain, so permissions survive rebuilds;
-otherwise it falls back to ad-hoc signing and macOS will ask again after every build.
+> [!WARNING]
+> macOS ties Microphone, Speech Recognition and Accessibility permissions to the app's signature. `build-app.sh` signs
+> with the first local code-signing certificate whose name ends in **Local Signing** (for example *Oruri Local Signing*) when one exists in your keychain, so permissions survive rebuilds;
+> otherwise it falls back to ad-hoc signing and macOS will ask again after every build.
 
 During development you can also use `swift run`.
 
@@ -171,3 +193,11 @@ Security issues: see [SECURITY.md](SECURITY.md).
 ## License
 
 [GPL-3.0](LICENSE).
+
+---
+
+<p align="center"><img src="Icon/banner.png" width="420" alt="Oruri"></p>
+
+<p align="center"><b><a href="#features">Features</a> · <a href="#get-started">Get started</a> · <a href="CHANGELOG.md">CHANGELOG</a> · <a href="LICENSE">GPL-3.0 License</a></b></p>
+
+<p align="center"><sub>Made with ♥ and Claude Code · <a href="#readme">↑ back to top</a></sub></p>
