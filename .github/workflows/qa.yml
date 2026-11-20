@@ -1,0 +1,21 @@
+# QA no GitHub: o mesmo ./qa.sh de toda mudança (testes, traduções, build), sem abrir o app.
+# Só roda no repositório público (dev-seiji/oruri-app), onde os Macs do GitHub são grátis.
+name: QA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  qa:
+    if: github.repository == 'dev-seiji/oruri-app'
+    runs-on: macos-26 # o app usa o SpeechAnalyzer do macOS 26, então precisa do SDK 26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: ./qa.sh
+        env:
+          ORURI_QA_NO_LAUNCH: "1"

@@ -1,23 +1,34 @@
-<p align="center"><img src="Icon/oruri-1024.png" width="160" alt="Oruri のアイコン: 枝の上でさえずる青いオオルリ"></p>
+<p align="center"><img src="Icon/banner.png" width="100%" alt="Oruri: 枝の上でさえずる青いオオルリ"></p>
 
-<h1 align="center">Oruri</h1>
+<p align="center"><b>話す。文字が出る。</b></p>
 
-<p align="center">キーを押したまま話すと、いま使っている Mac のアプリに文字が入ります。</p>
+<p align="center">macOS 用の音声入力: キーを押したまま話すと、いま使っているアプリに文字が入ります。<br>ドラッグした音声や動画の文字起こしも、Mac の中でもクラウドでもできます。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-14%2B-1E50A2" alt="macOS 14 以降">
-  <img src="https://img.shields.io/badge/Swift-5.9-1E50A2" alt="Swift 5.9">
-  <img src="https://img.shields.io/badge/license-GPL--3.0-1E50A2" alt="GPL-3.0 ライセンス">
-  <img src="https://img.shields.io/badge/built%20with-Claude%20Code-C99A1E" alt="Claude Code で制作">
+  <img src="https://img.shields.io/badge/macOS-14%2B-1E50A2?style=flat-square&logo=apple&labelColor=0F2350" alt="macOS 14 以降">
+  <img src="https://img.shields.io/badge/Swift-5.9-1E50A2?style=flat-square&logo=swift&logoColor=white&labelColor=0F2350" alt="Swift 5.9">
+  <img src="https://img.shields.io/badge/license-GPL--3.0-1E50A2?style=flat-square&labelColor=0F2350" alt="GPL-3.0 ライセンス">
+  <img src="https://img.shields.io/badge/built%20with-Claude%20Code-C99A1E?style=flat-square&labelColor=0F2350" alt="Claude Code で制作">
+  <img src="https://img.shields.io/badge/project-portfolio-1E50A2?style=flat-square&labelColor=0F2350" alt="ポートフォリオ用のプロジェクト">
 </p>
 
+<p align="center"><a href="https://github.com/dev-seiji/oruri-app/actions/workflows/qa.yml"><img src="https://img.shields.io/github/actions/workflow/status/dev-seiji/oruri-app/qa.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=QA&labelColor=0F2350" alt="QA"></a></p>
+
 <p align="center"><a href="README.md">🇺🇸 English</a> · <a href="README.es.md">🇪🇸 Español</a> · <a href="README.pt-BR.md">🇧🇷 Português</a> · 🇯🇵 日本語</p>
+
+<p align="center"><b><a href="#機能">機能</a> &nbsp;|&nbsp; <a href="#はじめかた">はじめかた</a> &nbsp;|&nbsp; <a href="#プライバシー">プライバシー</a> &nbsp;|&nbsp; <a href="#作り方">作り方</a> &nbsp;|&nbsp; <a href="#ライセンス">ライセンス</a></b></p>
 
 Oruri は SwiftUI で作った macOS 用の音声入力アプリです。キーを押したまま話すと、入力中のアプリに文字が入ります。
 ドラッグした音声・動画ファイルも、1 本ずつ順番に文字起こしします。
 
-個人のポートフォリオ用プロジェクトで、Claude Code とのバイブコーディングで作りました。完成版のアプリは配布していないので、
-ソースからビルドしてください（下の「はじめかた」を参照）。
+<p align="center"><a href="video/oruri.mp4"><img src="video/capa.png" width="80%" alt="Oruri の動画を見る"></a></p>
+<p align="center"><sub>40 秒でわかる Oruri（クリックで再生・音声あり）</sub></p>
+
+<p align="center"><img src="screenshots/home-light.png" width="49%" alt="ライトモードのホーム"> <img src="screenshots/home-dark.png" width="49%" alt="ダークモードのホーム"></p>
+<p align="center"><sub>ライトモードとダークモードの Oruri のホーム画面。さえずりの線が声に合わせて動きます。</sub></p>
+
+> [!NOTE]
+> Claude Code とのバイブコーディングで作ったポートフォリオ用のプロジェクトです。ダウンロードできる完成版はないので、ソースからビルドしてください（[はじめかた](#はじめかた)を参照）。
 
 **現在のバージョン: 0.7.1** — すべての変更履歴は [CHANGELOG.md](CHANGELOG.md)（英語）と、アプリの Settings › Updates にあります。
 
@@ -40,35 +51,39 @@ Groq かローカルの Ollama。署名済みのダウンロードも有料版�
 
 ## 機能
 
-- **どのアプリでも音声入力** — キー（標準は fn）を押したまま話し、離すと入力中のアプリに文字が入ります。
-  キーは名前（Fn、Command、Option、Control、Shift）と、必要なら左右（左、右、どちらでも）で選べます。
-  ⌃⇧ や ⌃⇧D のような組み合わせショートカットも登録できます（Esc、F1–F12、Backspace、Enter 以外のキー）。
-  2 回すばやく押すとハンズフリー、Esc で取り消し。
-- **文字起こしエンジン**
-  - Mac 上で、Apple の `SpeechAnalyzer` + `SpeechTranscriber`（macOS 26 以降。それより前は `SFSpeechRecognizer`）—
-    句読点つきの文字、キー不要、音声は Mac の外に出ません。
-  - クラウド: Groq（Whisper large v3 / turbo）。自分の API キーをキーチェーンに保存して使います。
-- **ファイルのキュー** — 音声・動画（WAV、MP3、M4A、MP4、MOV など）をホームにドラッグするか、フォルダボタンで選ぶか、*このアプリで開く › Oruri* を使います。
-  1 本ずつ変換して文字起こしします。長いファイルは Groq に送る前に圧縮します（約 1 時間 40 分まで）。
-- **テキスト処理** — 話した句読点（"comma"、"vírgula"、"new line" など）、つなぎ言葉の削除、
-  数字の算用数字化（ポルトガル語と英語。0.2.1 のようなバージョンや小数にも対応）、似た綴りを直す自分用の辞書。
-- **話し言葉での言い直し** — 間違えた部分、言い直しの言葉、正しい部分を続けて言うと（"pro Pedro, errei, pro Paulo" など）、
-  直した方だけが残ります。何度続けて言い直しても、最後のものが有効です。簡単なケースは AI を使わない固定ルールで処理します。
-- **AI による整形（任意）** — Groq（高速、クラウド、文字起こしと同じキー）かローカルの Ollama が、音声入力したすべての文章を整えます。
-  直せるのは句読点、大文字小文字、綴り、言い直しの反映だけで、数字・名前・否定・単語を変えたり、文を削ったり書き換えたりした場合は
-  元の文字起こしを残します。Groq では「Improve sentences」で、意味が変わらない範囲でわかりにくい文を書き直せます（Groq への 2 回目の確認で意味をチェック）。
-- **入力の届け方** — ⌘V で貼り付けるか 1 文字ずつ入力します。Electron や Chromium のアプリ（Claude、ChatGPT、Chrome、Slack）も含め、
-  文字を書けるどのアプリでも使えます。クリップボードは残すか元に戻すか選べます。貼り付け先がないときやアクセシビリティの許可がないときは、
-  録音バブルに「Copied · ⌘V」を表示します。とても長い録音はコピーだけにし、AI アプリやターミナルでは話したとおりに入力します。
-- **無音の音声** — 声の入っていない録音やファイルは音量で判定し、文字起こしせずに捨てます。
-- **メニューバーで起動** — 任意: ウインドウを開かずに起動し、Dock とメニューバーに常駐します。
-- **画面** — ホーム、履歴、使用状況、ヘルプのサイドバー（マウスを乗せると開いて名前を表示、メニューボタンで開いたまま）。
-  ホームには声に合わせて動く「さえずりの線」（クリックで録音）、マイクとモデルの選択、ノートのようなセリフ体で並ぶ最近の入力。
-  Settings はセクションが開閉する引き出し。上部のバーに Dictionary、Pro、外観（System、Light、Dark）、Settings。
-  使用状況には上限のバーと費用、ヘルプにはよくある質問、各画面の案内、検索、連絡先。
-- **言語** — 画面は English、Español、Português、日本語（Settings › Advanced › Language）で、その場で切り替わります。
-  標準は英語。翻訳は `Localization/translations.txt` にあります。
-- **履歴** — 最終的な文章と違うときは、認識された内容（"Heard: …"）も表示。Mac に保存され、検索、失敗した文字起こしの再試行、保存期間の上限、録音後のシェルコマンドに対応。
+### 音声入力
+
+- **キーを押したまま、どのアプリでも話せる。** 離すとカーソルの位置に文字が入ります。キーは自由に選べます（Fn、Command、Option、Control、Shift、左右どちらでも）。⌃⇧D のような組み合わせショートカットも使えます（Esc、F1–F12、Backspace、Enter 以外）。2 回すばやく押すとハンズフリー、Esc で取り消し。
+- **話しながら言い直せる。** 間違えた部分、言い直しのことば、正しい部分を続けて言うと（"pro Pedro, errei, pro Paulo"、"na quinta, quer dizer, na sexta"）、直したほうだけが残ります。何度続けて言い直しても大丈夫（最後のものが有効）。簡単なものは AI を使わず決まったルールで処理します。
+- **どこにでも入力できる。** ⌘V で貼り付けるか直接入力し、Electron や Chromium のアプリ（Claude、ChatGPT、Chrome、Slack）でも使えます。クリップボードは保持または復元します。貼り付け先がないときやアクセシビリティがオフのときは、録音バブルに「Copied · ⌘V」と表示。とても長い録音はコピーだけ行い、AI アプリやターミナルではそのままの文字を入れます。
+- **声のない音声は無視する。** 無音の録音やファイルは音量で見分けて、文字起こしせずに捨てます。
+
+### 文字起こし
+
+- **Mac の中でも、クラウドでも。** Mac では Apple の認識（macOS 26 以降は `SpeechAnalyzer` + `SpeechTranscriber`、それより前は `SFSpeechRecognizer`）を使い、句読点つきで、キー不要、音声はコンピューターの外に出ません。クラウドでは Groq（Whisper large v3 / turbo）を使い、自分のキーはキーチェーンに保存されます。
+- **音声や動画をドラッグして文字起こし。** WAV、MP3、M4A、MP4、MOV などを Home、フォルダのボタン、または *このアプリケーションで開く › Oruri* からキューに入れると、変換して順番に文字起こしします。
+- **話した句読点がわかる。** 「comma」「new line」「vírgula」などは記号に。フィラーは消え、数字は数字表記に（英語とポルトガル語。0.2.1 のようなバージョンや小数も）。自分の辞書で似た音のことばも直します。
+- **AI での整え（使うかは自由）。** Groq（速い、クラウド、文字起こしと同じキー）またはローカルの Ollama モデルが、句読点・大文字・つづりを整え、言い直しを反映します。AI が数字・名前・否定・単語を変えたり、文の一部を消したり書き換えたりしたら、元の文字起こしを使います。
+
+### アプリ
+
+- **メニューバーだけで動かせる。** 任意: ウィンドウを開かずに起動し、Dock とメニューバーに置いておけます。
+- **ノートのような、落ち着いた画面。** サイドバー（ホーム、履歴、使用量、ヘルプ）はマウスを乗せると開き、メニューのボタンで開いたままにできます。ホームには声に合わせて動く「さえずりの線」（クリックで録音）、マイクとモデルの選択、最近の音声入力がセリフ体で並びます。Settings は引き出しの中で、セクションごとに開けます。Dictionary、Pro、外観（System、Light、Dark）、Settings は上のバーに。使用量には上限のバーと費用、ヘルプには よくある質問、各画面のガイド、検索、問い合わせがあります。
+- **4 つの言語。** 画面は English、Español、Português、日本語（Settings › Advanced › Language）で、すぐに切り替わります。標準は英語。翻訳は `Localization/translations.txt` にあります。
+- **履歴は Mac に保存。** 最終的な文字と違うときは、認識が聞き取った内容（「Heard: …」）も表示。検索、失敗した文字起こしの再試行、保存期間の上限、録音後に実行するシェルコマンドもあります。
+
+### エンジンの比較
+
+| | Mac の中（Apple） | Groq | Ollama |
+|---|---|---|---|
+| **できること** | 文字起こし | 文字起こしと文章の整え | 文章の整えだけ |
+| **速さ** | 速い | いちばん速い | Mac の性能しだい |
+| **プライバシー** | Mac の外に出ない | 音声と文字が Groq に送られる | Mac の外に出ない |
+| **費用** | 無料 | 1 日の上限までは無料 | 無料 |
+| **キー** | 不要 | 必要（無料） | 不要 |
+| **インターネット** | 不要 | 必要 | モデルのダウンロード時だけ |
+
+**どれを選ぶ？** プライバシー重視なら Mac の中 + Ollama。速さ重視なら両方 Groq。組み合わせも自由で、たとえば Mac の中で文字起こしして Groq で整えることもできます。
 
 ## プライバシー
 
@@ -99,11 +114,18 @@ Groq かローカルの Ollama。署名済みのダウンロードも有料版�
    Mac の中だけで AI 整形をするなら [Ollama](https://ollama.com) をインストールします。
 4. fn を押したまま話します。
 
+> [!TIP]
+> 設定なしで試したいときは、Mac の中のエンジンを使えばキーもインターネットも不要です。アプリを開いて許可を出し、fn を押したまま話すだけ。
+
+> [!IMPORTANT]
+> アクセシビリティの許可がないと Oruri は貼り付けできません。文字はコピーされたままになり、録音バブルに「Copied · ⌘V」と表示されます。
+
 変更後にすべて確認するには `./qa.sh` を実行します: テスト、翻訳チェック、ビルド、アプリの起動確認。
 
-macOS はマイク、音声認識、アクセシビリティの許可をアプリの署名に結びつけます。`build-app.sh` は、キーチェーンに名前が **Local Signing** で終わる
-ローカルのコード署名証明書（例: *Oruri Local Signing*）があれば最初のものを使って署名するので、ビルドし直しても許可は残ります。
-なければアドホック署名になり、ビルドのたびに macOS が許可を求めます。
+> [!WARNING]
+> macOS はマイク、音声認識、アクセシビリティの許可をアプリの署名に結びつけます。`build-app.sh` は、キーチェーンに名前が **Local Signing** で終わる
+> ローカルのコード署名証明書（例: *Oruri Local Signing*）があれば最初のものを使って署名するので、ビルドし直しても許可は残ります。
+> なければアドホック署名になり、ビルドのたびに macOS が許可を求めます。
 
 開発中は `swift run` も使えます。
 
@@ -170,3 +192,11 @@ macOS はマイク、音声認識、アクセシビリティの許可をアプ�
 ## ライセンス
 
 [GPL-3.0](LICENSE)。
+
+---
+
+<p align="center"><img src="Icon/banner.png" width="420" alt="Oruri"></p>
+
+<p align="center"><b><a href="#機能">機能</a> · <a href="#はじめかた">はじめかた</a> · <a href="CHANGELOG.md">CHANGELOG</a> · <a href="LICENSE">GPL-3.0 ライセンス</a></b></p>
+
+<p align="center"><sub>♥ と Claude Code で制作 · <a href="#readme">↑ トップへ戻る</a></sub></p>
