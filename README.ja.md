@@ -4,6 +4,8 @@
 
 <p align="center">macOS 用の音声入力: キーを押したまま話すと、いま使っているアプリに文字が入ります。<br>ドラッグした音声や動画の文字起こしも、Mac の中でもクラウドでもできます。</p>
 
+<p align="center"><a href="https://oruri.pages.dev"><b>oruri.pages.dev</b></a> · Oruri のウェブサイト（ポルトガル語）</p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-1E50A2?style=flat-square&logo=apple&labelColor=0F2350" alt="macOS 14 以降">
   <img src="https://img.shields.io/badge/Swift-5.9-1E50A2?style=flat-square&logo=swift&logoColor=white&labelColor=0F2350" alt="Swift 5.9">
