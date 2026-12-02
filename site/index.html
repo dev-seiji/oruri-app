@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oruri · ditado para macOS</title>
+  <meta name="description" content="Oruri: ditado para macOS. Segure uma tecla, fale, e o texto entra no app em que você está. Grátis e de código aberto.">
+  <meta name="theme-color" content="#14397E">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&text=%E3%82%AA%E3%82%AA%E3%83%AB%E3%83%AA&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // animações só sem movimento reduzido; sem JS a página fica estática e legível
+    const rm = matchMedia("(prefers-reduced-motion: reduce)");
+    if (!rm.matches) document.documentElement.classList.add("anim");
+    rm.addEventListener?.("change", () => location.reload()); // mudou a preferência com a página aberta: recarrega no modo certo
+  </script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+    <!-- a ōruri do ícone do app, em partes para animar (mesmas coordenadas do Icon/oruri.svg) -->
+    <symbol id="bird" viewBox="160 290 780 455">
+      <g transform="translate(-40 10)">
+        <path d="M520 668 L512 712 M566 660 L572 712" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+        <path d="M705 398 C700 334 642 300 590 305 C522 312 482 360 472 420 C404 452 334 522 302 600 L212 698 L244 724 L332 662 C404 692 502 690 572 640 C650 584 700 500 705 440 Z" fill="#fff"/>
+        <path d="M600 440 C540 470 470 530 420 610 C500 600 570 560 610 500 Z" fill="#C9D8F2"/>
+        <path d="M705 398 C703 372 690 350 668 336 C652 372 650 410 664 446 C680 450 696 446 705 440 Z" fill="#0F2350"/>
+        <circle cx="682" cy="378" r="12" fill="#fff"/>
+        <path d="M703 392 L790 372 L706 414 Z" fill="#fff"/>
+        <path d="M704 426 L784 442 L700 446 Z" fill="#fff"/>
+      </g>
+    </symbol>
+    <symbol id="ic-mic" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM18.5 11a6.5 6.5 0 0 1-13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  </svg>
+
+
+  <header class="nav" data-nav>
+    <div class="nav-in">
+      <a class="brand" href="#" aria-label="Oruri, início">
+        <span class="tile"><span class="slot" data-slot><svg class="tile-bird" viewBox="160 290 780 455"><use href="#bird"/></svg></span></span>
+        <span class="wordmark">Oruri</span>
+      </a>
+      <nav aria-label="Principal">
+        <ul class="links">
+          <li><a href="#demo">Como funciona</a></li>
+          <li><a href="#recursos">Recursos</a></li>
+          <li><a href="#motores">Motores</a></li>
+          <li><a href="#comecar">Começar</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-sm" href="https://github.com/dev-seiji/oruri-app">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-text">
+      <p class="hero-kicker">Ditado para macOS · grátis e de código aberto</p>
+      <h1><span class="w">Fale.</span> <span class="w">O texto</span> <span class="w">aparece.</span></h1>
+      <p class="lead">Segure uma tecla, fale, e o texto entra no app em que você está. O Oruri também transcreve áudios e vídeos que você arrasta para ele.</p>
+      <div class="cta-row">
+        <a class="btn btn-light" href="https://github.com/dev-seiji/oruri-app">Ver no GitHub <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#comecar">Como começar</a>
+      </div>
+    </div>
+
+    <div class="stage">
+      <svg class="voice" data-voice preserveAspectRatio="none" aria-hidden="true"><path/><circle r="7"/></svg>
+      <div class="perch" data-perch="hero">
+        <!-- o pássaro que voa pela página; sem animação ele fica parado aqui -->
+        <div class="actor" data-pose="sing" aria-hidden="true">
+      <div class="pose">
+        <svg viewBox="160 290 780 455">
+          <g transform="translate(-40 10)">
+            <path class="legs" d="M520 668 L512 712 M566 660 L572 712" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+            <path class="wing-back" d="M600 440 C540 470 470 530 420 610 C500 600 570 560 610 500 Z" fill="#9DB6E6"/>
+            <path d="M705 398 C700 334 642 300 590 305 C522 312 482 360 472 420 C404 452 334 522 302 600 L212 698 L244 724 L332 662 C404 692 502 690 572 640 C650 584 700 500 705 440 Z" fill="#fff"/>
+            <path class="wing" d="M600 440 C540 470 470 530 420 610 C500 600 570 560 610 500 Z" fill="#C9D8F2"/>
+            <path d="M705 398 C703 372 690 350 668 336 C652 372 650 410 664 446 C680 450 696 446 705 440 Z" fill="#0F2350"/>
+            <circle class="eye" cx="682" cy="378" r="12" fill="#fff"/>
+            <path d="M703 392 L790 372 L706 414 Z" fill="#fff"/>
+            <path class="beak-low" d="M704 426 L784 442 L700 446 Z" fill="#fff"/>
+            <g class="song" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round">
+              <path d="M849 376 A60 60 0 0 1 849 444"/>
+              <path d="M886 350 A105 105 0 0 1 886 470"/>
+              <path d="M923 324 A150 150 0 0 1 923 496"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+        <svg class="branch" viewBox="160 290 780 455" aria-hidden="true"><path d="M340 722 H720" stroke="#C99A1E" stroke-width="22" stroke-linecap="round"/></svg>
+      </div>
+      <div class="floaters" aria-hidden="true">
+        <div class="par" data-par="0.10"><div class="card c-key"><kbd>fn</kbd><span><strong>Segurando</strong><span class="muted">0:04</span></span><span class="bars"></span></div></div>
+        <div class="par" data-par="0.06"><div class="card c-fix"><span class="muted">pro Pedro, <s>errei</s>, pro Paulo</span><strong>pro Paulo</strong></div></div>
+        <div class="par" data-par="0.12"><div class="card c-local"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span><strong>Nada sai do Mac</strong><span class="muted">com o motor da Apple</span></span></div></div>
+        <div class="par" data-par="0.08"><div class="card c-lang"><strong>4 idiomas</strong><span class="langs"><b>EN</b><b>ES</b><b>PT</b><b>日本語</b></span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <main id="conteudo">
+    <section id="demo" class="band demo-band">
+      <div class="wrap">
+        <div class="head" data-reveal>
+          <h2>Segure, fale, solte.</h2>
+          <p class="sub">O Oruri não digita letra por letra: transcreve, arruma e cola o texto inteiro onde está o cursor, em qualquer app.</p>
+        </div>
+        <div class="demo" data-demo data-phase="pasted">
+          <ol class="steps" data-reveal>
+            <li data-step="0"><span class="n">1</span><span><strong>Segure <kbd>fn</kbd></strong>A tecla é você quem escolhe. Dois toques ligam o mãos-livres.</span></li>
+            <li data-step="1"><span class="n">2</span><span><strong>Fale do seu jeito</strong>Pode se corrigir no meio: “quer dizer” e “errei” valem.</span></li>
+            <li data-step="2"><span class="n">3</span><span><strong>Solte</strong>O texto aparece pronto, com pontuação e números.</span></li>
+          </ol>
+          <div class="window" data-reveal role="img" aria-label="Uma janela de e-mail: o texto ditado aparece inteiro, já corrigido: Oi Ana, a reunião é na sexta às 10.">
+            <div class="titlebar" aria-hidden="true"><i></i><i></i><i></i><span>Rascunho</span></div>
+            <div class="mail" aria-hidden="true">
+              <p class="to"><span class="muted">Para:</span> Ana</p>
+              <p class="to"><span class="muted">Assunto:</span> Reunião</p>
+              <p class="body"><span class="pasted">Oi Ana, a reunião é na sexta às 10.</span><i class="caret"></i></p>
+            </div>
+            <div class="said" aria-hidden="true"><span class="muted">você fala:</span> <span data-said>oi Ana vírgula a reunião é na quinta, quer dizer, na sexta às dez ponto</span></div>
+            <div class="bubble" aria-hidden="true">
+              <span class="b-icon"><svg viewBox="160 290 780 455"><use href="#bird"/></svg></span>
+              <span class="b-bars"></span>
+              <span class="b-dots"><i></i><i></i><i></i></span>
+              <span class="b-ok">Colado</span>
+            </div>
+            <span class="fnkey" aria-hidden="true">fn</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="track" data-track aria-labelledby="t-fix">
+      <div class="sticky">
+        <div class="wrap fix-grid">
+          <div class="fix-head">
+            <h2 id="t-fix">Sai do jeito que você quis dizer.</h2>
+            <p class="sub">Regras simples resolvem o comum sem IA. A limpeza por IA, se você quiser, cuida do resto.</p>
+            <div class="tabs" role="tablist" aria-label="Exemplos">
+              <button role="tab" data-tab="0" aria-selected="true"><span>Correções faladas</span><i></i></button>
+              <button role="tab" data-tab="1" aria-selected="false"><span>Pontuação falada</span><i></i></button>
+              <button role="tab" data-tab="2" aria-selected="false"><span>Números</span><i></i></button>
+              <button role="tab" data-tab="3" aria-selected="false"><span>Dicionário</span><i></i></button>
+            </div>
+          </div>
+          <div class="fix-cards">
+            <article class="fix on" data-fix="0">
+              <p class="label">Você fala</p>
+              <p class="spoken">pro <s>Pedro, errei,</s> pro Paulo</p>
+              <p class="label">O Oruri escreve</p>
+              <p class="written">pro Paulo</p>
+              <p class="note">Várias correções seguidas funcionam: vale a última.</p>
+            </article>
+            <article class="fix" data-fix="1">
+              <p class="label">Você fala</p>
+              <p class="spoken">oi <s>vírgula</s> tudo bem <s>interrogação</s> <s>nova linha</s> <s>tipo</s> chego às oito</p>
+              <p class="label">O Oruri escreve</p>
+              <p class="written">Oi, tudo bem?<br>Chego às 8</p>
+              <p class="note">“vírgula” e “nova linha” viram sinais; palavras de preenchimento saem.</p>
+            </article>
+            <article class="fix" data-fix="2">
+              <p class="label">Você fala</p>
+              <p class="spoken">saiu a versão <s>zero ponto dois ponto um</s></p>
+              <p class="label">O Oruri escreve</p>
+              <p class="written">saiu a versão 0.2.1</p>
+              <p class="note">Em português e em inglês, inclusive versões e decimais.</p>
+            </article>
+            <article class="fix" data-fix="3">
+              <p class="label">Você fala</p>
+              <p class="spoken">abre o <s>clóde côde</s> e roda os testes</p>
+              <p class="label">O Oruri escreve</p>
+              <p class="written">abre o Claude Code e roda os testes</p>
+              <p class="note">Um dicionário seu corrige as palavras que o reconhecedor erra.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="recursos" class="band">
+      <div class="wrap">
+        <div class="head" data-reveal>
+          <h2>Feito para o dia a dia no Mac.</h2>
+          <p class="sub">Uma tecla para ditar, uma fila para transcrever arquivos e um histórico que fica no seu computador.</p>
+        </div>
+        <ul class="grid feats">
+          <li class="card-l" data-reveal><svg class="ic"><use href="#ic-mic"/></svg><h3>Em qualquer app</h3><p>Cola com ⌘V ou digita, inclusive no Chrome, no Slack e em apps Electron. Mantém ou restaura a área de transferência.</p></li>
+          <li class="card-l" data-reveal><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7M17 14v6m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Arraste áudios e vídeos</h3><p>WAV, MP3, M4A, MP4, MOV e outros entram numa fila e são transcritos um depois do outro.</p></li>
+          <li class="card-l" data-reveal><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4L12 3ZM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8L18 15Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><h3>Limpeza por IA, se quiser</h3><p>Groq ou um modelo local do Ollama arrumam o texto. Se a IA mudar um número, um nome ou uma negação, fica a transcrição original.</p></li>
+          <li class="card-l" data-reveal><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Histórico no seu Mac</h3><p>Com busca, nova tentativa das transcrições que falharam e limites de retenção. Um botão apaga tudo.</p></li>
+          <li class="card-l" data-reveal><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18v4H3zM7 13h10M9 17h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Só na barra de menus</h3><p>Opcional: o Oruri abre sem janela e fica quietinho na barra de menus até você segurar a tecla.</p></li>
+          <li class="card-l" data-reveal><svg class="ic" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3.5 9h17M3.5 15h17M12 3c2.5 2.6 3.5 5.6 3.5 9s-1 6.4-3.5 9c-2.5-2.6-3.5-5.6-3.5-9s1-6.4 3.5-9Z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><h3>Quatro idiomas</h3><p>Interface em English, Español, Português ou 日本語, mudando na hora.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="motores" class="band band-soft">
+      <div class="wrap">
+        <div class="head" data-reveal>
+          <h2>Três motores. Você escolhe para onde a voz vai.</h2>
+          <p class="sub">Dá para misturar: transcrever no Mac e limpar com a Groq, por exemplo.</p>
+        </div>
+        <div class="grid engines">
+          <article class="card-l engine" data-reveal>
+            <h3>No Mac <span class="muted">Apple</span></h3>
+            <p class="does">Transcreve</p>
+            <dl>
+              <div><dt>Velocidade</dt><dd>Rápida</dd></div>
+              <div><dt>Privacidade</dt><dd class="good">Nada sai do Mac</dd></div>
+              <div><dt>Custo</dt><dd>Grátis</dd></div>
+              <div><dt>Chave</dt><dd>Não precisa</dd></div>
+              <div><dt>Internet</dt><dd>Não precisa</dd></div>
+            </dl>
+          </article>
+          <article class="card-l engine" data-reveal>
+            <h3>Groq <span class="muted">nuvem</span></h3>
+            <p class="does">Transcreve e limpa o texto</p>
+            <dl>
+              <div><dt>Velocidade</dt><dd class="good">A mais rápida</dd></div>
+              <div><dt>Privacidade</dt><dd>Áudio e texto vão para a Groq</dd></div>
+              <div><dt>Custo</dt><dd>Grátis dentro dos limites diários</dd></div>
+              <div><dt>Chave</dt><dd>Sim, grátis, guardada no Keychain</dd></div>
+              <div><dt>Internet</dt><dd>Precisa</dd></div>
+            </dl>
+          </article>
+          <article class="card-l engine" data-reveal>
+            <h3>Ollama <span class="muted">local</span></h3>
+            <p class="does">Só limpa o texto</p>
+            <dl>
+              <div><dt>Velocidade</dt><dd>Depende do seu Mac</dd></div>
+              <div><dt>Privacidade</dt><dd class="good">Nada sai do Mac</dd></div>
+              <div><dt>Custo</dt><dd>Grátis</dd></div>
+              <div><dt>Chave</dt><dd>Não precisa</dd></div>
+              <div><dt>Internet</dt><dd>Só para baixar o modelo</dd></div>
+            </dl>
+          </article>
+        </div>
+        <p class="pick" data-reveal><strong>Qual escolher?</strong> Privacidade total: No Mac + Ollama. Velocidade máxima: Groq para as duas coisas.</p>
+      </div>
+    </section>
+
+    <section id="app" class="band">
+      <div class="wrap">
+        <div class="head" data-reveal>
+          <h2>Uma interface calma, como um caderno.</h2>
+          <p class="sub">A linha da Home se mexe com a sua voz. Clique nela para gravar, ou segure a tecla em qualquer lugar.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Aparência da captura">
+          <button type="button" data-shot="light" aria-pressed="true">Claro</button>
+          <button type="button" data-shot="dark" aria-pressed="false">Escuro</button>
+        </div>
+        <div class="shot-wrap">
+          <figure class="shot" data-shot-frame>
+            <img class="s-light on" src="assets/home-light.jpg" width="1800" height="790" alt="Home do Oruri no modo claro: a linha da voz com o ponto dourado e o aviso Hold fn anywhere, or click">
+            <img class="s-dark" src="assets/home-dark.jpg" width="1800" height="790" alt="Home do Oruri no modo escuro">
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-soft">
+      <div class="wrap built">
+        <div class="head" data-reveal>
+          <h2>Feito com vibe coding. Testado como app de verdade.</h2>
+          <p class="sub">Um projeto pessoal de portfólio, feito junto com o Claude Code: eu descrevia o que queria, testava cada versão no meu Mac e aprovava cada mudança.</p>
+        </div>
+        <ul class="stats">
+          <li data-reveal><strong data-count="29">29</strong><span>itens no roteiro, da 0.1.0 à 0.7.1</span></li>
+          <li data-reveal><strong data-count="59">59</strong><span>testes automáticos no <code>./qa.sh</code></span></li>
+          <li data-reveal><strong data-count="4">4</strong><span>idiomas conferidos a cada mudança</span></li>
+          <li data-reveal><strong data-count="2">2</strong><span>varreduras de segurança, achados corrigidos</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="comecar" class="band">
+      <div class="wrap start">
+        <div class="head" data-reveal>
+          <h2>Comece em quatro passos.</h2>
+          <p class="sub">Não há download assinado: você compila a partir do código. Precisa do macOS 14 ou mais novo e do Swift 5.9 (Xcode ou Command Line Tools).</p>
+        </div>
+        <div class="start-grid">
+          <div class="code" data-reveal>
+            <div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy>Copiar</button></div>
+            <pre><code data-code>git clone https://github.com/dev-seiji/oruri-app.git
+cd oruri-app
+./build-app.sh &amp;&amp; open build/Oruri.app</code></pre>
+          </div>
+          <ol class="howto" data-reveal>
+            <li>Compile e abra o app com os comandos ao lado.</li>
+            <li>Nas boas-vindas, libere Microfone, Acessibilidade e Reconhecimento de Fala, e escolha a tecla.</li>
+            <li>Opcional: uma <a href="https://console.groq.com/keys">chave grátis da Groq</a> ou o <a href="https://ollama.com">Ollama</a> para a limpeza por IA.</li>
+            <li>Segure <kbd>fn</kbd> e fale.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="finale">
+      <div class="wrap finale-in">
+        <div class="perch perch-end" data-perch="end">
+          <svg class="branch" viewBox="160 290 780 455" aria-hidden="true"><path d="M340 722 H720" stroke="#C99A1E" stroke-width="22" stroke-linecap="round"/></svg>
+        </div>
+        <h2>Segure fn e fale.</h2>
+        <p class="jp" lang="ja">オオルリ</p>
+        <p class="sub">O nome vem da ōruri, um passarinho azul e cantor do Japão. Quer dizer <span class="nw">“grande lápis-lazúli”</span>.</p>
+        <div class="cta-row center">
+          <a class="btn btn-light" href="https://github.com/dev-seiji/oruri-app">Ver o código no GitHub <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="https://github.com/dev-seiji/oruri-app/blob/main/CHANGELOG.md">Novidades</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <p><strong>Oruri</strong> · código aberto sob a GPL-3.0 · feito com o Claude Code</p>
+      <ul>
+        <li><a href="https://github.com/dev-seiji/oruri-app">GitHub</a></li>
+        <li><a href="https://github.com/dev-seiji/oruri-app/blob/main/CHANGELOG.md">CHANGELOG</a></li>
+        <li><a href="https://github.com/dev-seiji/oruri-app/issues">Reportar bug</a></li>
+        <li><a href="https://github.com/dev-seiji/oruri-app/blob/main/SECURITY.md">Segurança</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>
