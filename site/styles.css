@@ -284,6 +284,10 @@ html.anim .fix.on .written { opacity: 1; translate: 0 0; filter: none; }
 .engine dd.good { color: var(--brand); }
 .pick { margin-top: 28px; color: var(--muted); }
 .pick strong { color: var(--ink); }
+.help .card-l { display: flex; flex-direction: column; }
+.help-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: auto; padding-top: 14px; font-weight: 650; text-decoration: none; }
+.help-link span { transition: translate .25s var(--ease); }
+.help-link:hover span { translate: 3px 0; }
 
 /* ---------- captura do app ---------- */
 .seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); margin-bottom: 28px; }
