@@ -14,3 +14,4 @@ Localization/.keys.json
 *.p12
 *.cer
 .env
+.wrangler/
