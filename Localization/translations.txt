@@ -2268,3 +2268,8 @@ ja: 録音後のコマンドがOruriの外で変更されたため、実行し�
 es: Correcciones de seguridad: el comando posterior a la grabación solo se ejecuta si es el que aprobaste en Ajustes, y un archivo con una duración falsa ya no puede cerrar la app.
 pt: Correções de segurança: o comando pós-gravação só roda se for o que você aprovou em Ajustes, e um arquivo com duração falsa não consegue mais fechar o app.
 ja: セキュリティの修正: 録音後のコマンドは設定で承認したものと同じときだけ実行します。また、長さを偽ったファイルでアプリが落ちることはなくなりました。
+
+@ Microphone changed · recording stopped early
+es: El micrófono cambió · la grabación se detuvo antes
+pt: O microfone mudou · a gravação parou antes
+ja: マイクが切り替わり、録音が途中で止まりました

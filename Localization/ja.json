@@ -207,6 +207,7 @@
  "Menu": "メニュー",
  "Microphone": "マイク",
  "Microphone access is off. Allow it in System Settings › Privacy & Security.": "マイクへのアクセスがオフです。システム設定 › プライバシーとセキュリティ で許可してください。",
+ "Microphone changed · recording stopped early": "マイクが切り替わり、録音が途中で止まりました",
  "Model": "モデル",
  "Models": "モデル",
  "Most accurate Whisper, multilingual": "最も高精度なWhisper、多言語対応",

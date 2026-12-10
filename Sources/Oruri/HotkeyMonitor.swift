@@ -153,6 +153,8 @@ final class HotkeyMonitor {
     private func pressed() {
         otherKeyDuringPress = false
         pressedAt = Date()
+        // A gravação mãos-livres pode ter parado sozinha (microfone caiu): este toque já começa outra.
+        if !isRecording() { locked = false }
         if locked {
             // Modo mãos-livres ligado: um toque encerra.
             locked = false

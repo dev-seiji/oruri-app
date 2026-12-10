@@ -26,6 +26,12 @@ final class DictationController {
         recorder.onLevel = { [weak state] level in
             DispatchQueue.main.async { state?.audioLevel = level }
         }
+        recorder.onInterrupted = { [weak self] in
+            guard let self else { return }
+            // Transcreve o que já foi gravado e avisa (a bolha mostra o aviso quando a transcrição termina).
+            self.stop()
+            self.state.showHUD(T("Microphone changed · recording stopped early"), seconds: 15)
+        }
         hotkeys.onStart = { [weak self] in self?.start() }
         hotkeys.onStop = { [weak self] in self?.stop() }
         hotkeys.onCancel = { [weak self] in self?.cancel() }
