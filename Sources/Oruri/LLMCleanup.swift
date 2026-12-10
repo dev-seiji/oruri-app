@@ -115,6 +115,7 @@ enum LLMCleanup {
         guard b >= a * minRatio, b <= a * 1.15 + 1 else { return false }
         // Com correção falada no original, a IA pode apagar a parte errada (inclusive números, nomes e o "não").
         let correcting = allowEdits && hasCorrection(original)
+        guard keepsWholeText(original: original, result: cleaned, correcting: correcting) else { return false }
 
         // 1. Nenhuma palavra nova: tudo precisa estar no original, ou ser só a grafia arrumada de uma palavra dele
         //    (e aí conta como a mesma palavra nas regras seguintes). Números nunca contam como "grafia arrumada".
@@ -182,15 +183,47 @@ enum LLMCleanup {
         let originalWords = words(original), improvedWords = words(improved)
         let correcting = allowEdits && hasCorrection(original)
         let a = Double(originalWords.count), b = Double(improvedWords.count)
-        guard b >= a * (correcting ? 0.35 : 0.5), b <= a * 1.5 + 2 else { return false }
+        guard b <= a * 1.5 + 2, keepsWholeText(original: original, result: improved, correcting: correcting) else { return false }
         let originalNumbers = originalWords.filter(isNumber), improvedNumbers = improvedWords.filter(isNumber)
         guard improvedNumbers.allSatisfy(originalNumbers.contains) else { return false }
         if !correcting && improvedNumbers.sorted() != originalNumbers.sorted() { return false }
-        if !correcting && !names(in: original).allSatisfy(Set(improvedWords).contains) { return false }
         let before = originalWords.filter(isNegation).count, after = improvedWords.filter(isNegation).count
         if after > before || (after < before && !correcting) { return false }
         if let repeated = repeatedRun(in: improvedWords), repeatedRun(in: originalWords) != repeated { return false }
         return true
+    }
+
+    /// A partir deste tamanho a IA pode encurtar bem menos: é nos textos longos que ela resume ou larga o final.
+    private static let longTextWords = 40
+
+    /// Vale para os dois modos: o resultado não encolhe demais, o final do que foi falado continua lá
+    /// e cada correção falada só justifica sumir até dois números ou nomes ("João Silva", "dia 10 às 14").
+    static func keepsWholeText(original: String, result: String, correcting: Bool) -> Bool {
+        let before = words(original), after = words(result)
+        let long = before.count >= longTextWords
+        let minRatio = correcting ? (long ? 0.6 : 0.35) : (long ? 0.7 : 0.5)
+        guard Double(after.count) >= Double(before.count) * minRatio else { return false }
+
+        // Final: pelo menos metade das palavras de 4+ letras das últimas 10 precisa estar no fim do resultado.
+        // Parecidas contam, porque a reescrita muda a flexão ("recebe" → "receber").
+        if before.count >= 25 {
+            let ending = before.suffix(10).filter { $0.count >= 4 }
+            let resultEnding = after.suffix(25)
+            let found = ending.filter { word in resultEnding.contains { TextPipeline.similarity(word, $0) >= 0.75 } }
+            guard found.count * 2 >= ending.count else { return false }
+        }
+
+        let kept = Set(after)
+        let lostNumbers = before.filter { isNumber($0) && !kept.contains($0) }
+        // Nome só com a grafia arrumada ("Joao" → "João", "Mateus" → "Matheus") não sumiu.
+        let lostNames = names(in: original).filter { name in
+            !isNumber(name) && !after.contains { TextPipeline.similarity(plain(name), plain($0)) >= 0.75 }
+        }
+        return lostNumbers.count + lostNames.count <= (correcting ? 2 * correctionRanges(original.lowercased()).count : 0)
+    }
+
+    private static func plain(_ word: String) -> String {
+        word.folding(options: .diacriticInsensitive, locale: nil)
     }
 
     /// Segunda opinião da Groq: B diz exatamente o mesmo que A? Na dúvida, não.
@@ -220,11 +253,16 @@ enum LLMCleanup {
     /// O trecho depois da última expressão de correção (a versão que vale).
     static func textAfterLastCorrection(_ text: String) -> String {
         let lower = text.lowercased()
+        guard let last = correctionRanges(lower).last else { return "" }
+        return String(lower[last.upperBound...])
+    }
+
+    /// Onde aparece cada expressão de correção (o texto já em minúsculas).
+    private static func correctionRanges(_ lower: String) -> [Range<String.Index>] {
         let cues = (correctionCues + weakCorrectionCues).map { NSRegularExpression.escapedPattern(for: $0) } + ["não,", "no,"]
-        guard let regex = try? NSRegularExpression(pattern: "\\b(" + cues.joined(separator: "|") + ")"),
-              let last = regex.matches(in: lower, range: NSRange(lower.startIndex..., in: lower)).last,
-              let range = Range(last.range, in: lower) else { return "" }
-        return String(lower[range.upperBound...])
+        // Só a expressão inteira: "errei" não pode casar dentro de outra palavra.
+        guard let regex = try? NSRegularExpression(pattern: "\\b(" + cues.joined(separator: "|") + ")(?!\\p{L})") else { return [] }
+        return regex.matches(in: lower, range: NSRange(lower.startIndex..., in: lower)).compactMap { Range($0.range, in: lower) }
     }
 
     /// Palavras com maiúscula que não começam frase (nomes, marcas), em minúsculas para comparar.

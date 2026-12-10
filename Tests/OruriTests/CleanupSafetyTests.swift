@@ -98,6 +98,45 @@ import Testing
         #expect(!LLMCleanup.systemPrompt(language: "Portuguese", smartFormatting: false, spokenEdits: false).contains("rewrite confusing sentences"))
     }
 
+    static let spokenStart = "então eu queria te explicar como o aplicativo funciona hoje, não, como ele deveria funcionar quando a pessoa fala bastante. primeiro ela segura a tecla e começa a falar sem parar."
+    static let spokenMiddle = " depois o texto precisa aparecer inteiro na tela, com todas as ideias na ordem certa. também queria que o histórico guardasse tudo, porque às vezes eu preciso voltar e conferir o que foi dito."
+    static let spokenEnd = " e por último o mais importante é que nada do final pode sumir, senão a mensagem fica sem sentido para quem recebe."
+
+    /// Caso real (10 dez 2026): 87 palavras faladas, 31 entregues, e o modo que melhora as frases aceitava.
+    @Test(arguments: [true, false]) func truncatedLongTextIsBlockedInBothModes(edits: Bool) {
+        let spoken = Self.spokenStart + Self.spokenMiddle + Self.spokenEnd
+        #expect(!LLMCleanup.keepsFacts(original: spoken, improved: Self.spokenStart, allowEdits: edits))
+        #expect(!safe(spoken, Self.spokenStart, edits: edits))
+        // Quase do tamanho certo, mas sem o final.
+        #expect(!LLMCleanup.keepsFacts(original: spoken, improved: Self.spokenStart + Self.spokenMiddle, allowEdits: edits))
+        #expect(!safe(spoken, Self.spokenStart + Self.spokenMiddle, edits: edits))
+    }
+
+    @Test func completeRewriteOfLongTextIsAccepted() {
+        let spoken = Self.spokenStart + Self.spokenMiddle + Self.spokenEnd
+        let rewrite = "Queria te explicar como o aplicativo deveria funcionar quando a pessoa fala bastante. Primeiro, ela segura a tecla e começa a falar sem parar. Depois, o texto precisa aparecer inteiro na tela, com as ideias na ordem certa. Também queria que o histórico guardasse tudo, porque às vezes preciso voltar para conferir o que foi dito. Por último, o mais importante: nada do final pode sumir, senão a mensagem fica sem sentido para quem a recebe."
+        #expect(LLMCleanup.keepsFacts(original: spoken, improved: rewrite, allowEdits: true))
+        #expect(LLMCleanup.keepsFacts(original: spoken, improved: spoken, allowEdits: false))
+        #expect(safe(spoken, spoken, edits: false))
+    }
+
+    @Test func oneCorrectionDoesNotExcuseLosingOtherNamesAndNumbers() {
+        let spoken = "a reunião é às 3, não, às 4 com o Pedro e a Marina na sala 12"
+        #expect(LLMCleanup.keepsFacts(original: spoken, improved: "A reunião é às 4 com o Pedro e a Marina na sala 12.", allowEdits: true))
+        #expect(!LLMCleanup.keepsFacts(original: spoken, improved: "A reunião é às 4 com o pessoal na sala.", allowEdits: true))
+    }
+
+    @Test func losingOnlyTheLastSentenceIsBlocked() {
+        let spoken = Self.spokenStart + Self.spokenMiddle + " mas não manda nada para o cliente ainda, espera chegar minha confirmação."
+        let cut = Self.spokenStart + Self.spokenMiddle
+        #expect(!LLMCleanup.keepsWholeText(original: spoken, result: cut, correcting: true))
+    }
+
+    @Test func fixedSpellingAndCompoundNamesAreNotLost() {
+        #expect(LLMCleanup.keepsFacts(original: "fala com o Joao e o Mateus", improved: "Fala com o João e o Matheus.", allowEdits: false))
+        #expect(LLMCleanup.keepsFacts(original: "manda pro João Silva, não, pro Pedro Costa", improved: "Manda pro Pedro Costa.", allowEdits: true))
+    }
+
     /// A Groq aposenta modelos: o Oruri escolhe um que exista, seguindo a preferência, e nunca o Whisper.
     @Test func picksAnAvailableGroqModel() {
         #expect(LLMCleanup.pickGroqModel(from: ["whisper-large-v3", "openai/gpt-oss-20b", "openai/gpt-oss-120b"]) == "openai/gpt-oss-120b")
