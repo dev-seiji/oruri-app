@@ -1106,6 +1106,10 @@ struct UpdatesPane: View {
 
     /// Notas de versão do Oruri, da mais nova para a mais antiga.
     private let releases: [(version: String, date: String, notes: [String])] = [
+        ("0.7.2", "December 2026", [
+            "Long dictations are no longer cut short: if the AI cleanup shortens your text or drops the ending, Oruri pastes the full text.",
+            "If your microphone changes while you're recording, Oruri keeps recording; if it can't, it tells you.",
+        ]),
         ("0.7.1", "November 2026", [
             "Security fixes: the post-record command only runs if it's the one you approved in Settings, and a file with a fake duration can no longer crash the app.",
         ]),

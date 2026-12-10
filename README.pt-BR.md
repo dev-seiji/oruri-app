@@ -32,7 +32,7 @@ Ele também transcreve arquivos de áudio e vídeo que você arrasta para ele, u
 > [!NOTE]
 > Projeto de portfólio, feito com vibe coding junto com o Claude Code: não há app pronto para baixar. Compile a partir do código (veja [Como começar](#como-começar)).
 
-**Versão atual: 0.7.1** — as notas completas ficam no [CHANGELOG.md](CHANGELOG.md) (em inglês) e em Settings › Updates, dentro do app.
+**Versão atual: 0.7.2** — as notas completas ficam no [CHANGELOG.md](CHANGELOG.md) (em inglês) e em Settings › Updates, dentro do app.
 
 O nome vem da ōruri (オオルリ), um passarinho azul e cantor do Japão; o nome quer dizer "grande lápis-lazúli".
 

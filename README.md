@@ -32,7 +32,7 @@ It also transcribes audio and video files you drop on it, one after another.
 > [!NOTE]
 > A portfolio project, vibe coded with Claude Code: there's no ready-made app to download. Build it from source (see [Get started](#get-started)).
 
-**Current version: 0.7.1** — full release notes in [CHANGELOG.md](CHANGELOG.md) and in the app under Settings › Updates.
+**Current version: 0.7.2** — full release notes in [CHANGELOG.md](CHANGELOG.md) and in the app under Settings › Updates.
 
 Oruri is named after the ōruri (オオルリ), a blue songbird from Japan whose name means "great lapis lazuli".
 

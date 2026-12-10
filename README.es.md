@@ -32,7 +32,7 @@ También transcribe los archivos de audio y vídeo que arrastras sobre ella, uno
 > [!NOTE]
 > Proyecto de portafolio, hecho con vibe coding junto con Claude Code: no hay app lista para descargar. Compílala desde el código (ver [Cómo empezar](#cómo-empezar)).
 
-**Versión actual: 0.7.1** — las notas completas están en [CHANGELOG.md](CHANGELOG.md) (en inglés) y en Settings › Updates, dentro de la app.
+**Versión actual: 0.7.2** — las notas completas están en [CHANGELOG.md](CHANGELOG.md) (en inglés) y en Settings › Updates, dentro de la app.
 
 El nombre viene de la ōruri (オオルリ), un pájaro azul y cantor de Japón; el nombre significa "gran lapislázuli".
 
