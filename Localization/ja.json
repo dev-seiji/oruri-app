@@ -204,7 +204,7 @@
  "Limit number of recordings": "録音の件数を制限",
  "Listening… click to stop": "聞き取り中… クリックで停止",
  "Lists become bullets; emails and messages get greeting, paragraphs and sign-off on their own lines.": "リストは箇条書きに、メールやメッセージは挨拶・本文・結びをそれぞれ改行します。",
- "Long dictations are no longer cut short: if the AI cleanup shortens your text or drops the ending, Oruri pastes the full text.": "長い音声入力が途中で切れなくなりました。AIの整形で文章が短くなったり末尾が欠けたりした場合、Oruriは全文を貼り付けます。",
+ "Long dictations are no longer cut short: if the AI cleanup drops a large part of your text or its ending, Oruri pastes the full text.": "長い音声入力が途中で切れなくなりました。AIの整形で文章の大部分や末尾が欠けた場合、Oruriは全文を貼り付けます。",
  "Long files are compressed before going to Groq, so one file can be up to about 1 h 40 min instead of 12 min.": "長いファイルはGroqに送る前に圧縮するので、1ファイルあたり12分ではなく約1時間40分まで扱えます。",
  "Match system": "システムに合わせる",
  "Menu": "メニュー",

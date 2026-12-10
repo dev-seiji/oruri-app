@@ -2274,10 +2274,10 @@ es: El micrófono cambió · la grabación se detuvo antes
 pt: O microfone mudou · a gravação parou antes
 ja: マイクが切り替わり、録音が途中で止まりました
 
-@ Long dictations are no longer cut short: if the AI cleanup shortens your text or drops the ending, Oruri pastes the full text.
-es: Los dictados largos ya no salen cortados: si la limpieza con IA acorta tu texto o pierde el final, Oruri pega el texto completo.
-pt: Ditados longos não saem mais cortados: se a limpeza por IA encurtar o texto ou perder o final, o Oruri cola o texto completo.
-ja: 長い音声入力が途中で切れなくなりました。AIの整形で文章が短くなったり末尾が欠けたりした場合、Oruriは全文を貼り付けます。
+@ Long dictations are no longer cut short: if the AI cleanup drops a large part of your text or its ending, Oruri pastes the full text.
+es: Los dictados largos ya no salen cortados: si la limpieza con IA pierde una buena parte de tu texto o el final, Oruri pega el texto completo.
+pt: Ditados longos não saem mais cortados: se a limpeza por IA cortar boa parte do texto ou o final, o Oruri cola o texto completo.
+ja: 長い音声入力が途中で切れなくなりました。AIの整形で文章の大部分や末尾が欠けた場合、Oruriは全文を貼り付けます。
 
 @ If your microphone changes while you're recording, Oruri keeps recording; if it can't, it tells you.
 es: Si el micrófono cambia mientras grabas, Oruri sigue grabando; si no puede, te avisa.

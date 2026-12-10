@@ -83,6 +83,8 @@ import Testing
         try recorder.start(deviceUID: nil)
         recorder.process(try second(at: 48_000))
         try await changeMicrophone(of: recorder)
+        // No Mac lento do CI as novas tentativas podem passar dos 200 ms: espera o aviso, até 5 s.
+        for _ in 0..<500 where !warned { try await Task.sleep(for: .milliseconds(10)) }
 
         #expect(warned && connections == 5)
         // O começo não se perde.

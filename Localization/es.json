@@ -204,7 +204,7 @@
  "Limit number of recordings": "Limitar el número de grabaciones",
  "Listening… click to stop": "Escuchando… haz clic para detener",
  "Lists become bullets; emails and messages get greeting, paragraphs and sign-off on their own lines.": "Las listas se convierten en viñetas; los correos y mensajes llevan el saludo, los párrafos y la despedida en líneas separadas.",
- "Long dictations are no longer cut short: if the AI cleanup shortens your text or drops the ending, Oruri pastes the full text.": "Los dictados largos ya no salen cortados: si la limpieza con IA acorta tu texto o pierde el final, Oruri pega el texto completo.",
+ "Long dictations are no longer cut short: if the AI cleanup drops a large part of your text or its ending, Oruri pastes the full text.": "Los dictados largos ya no salen cortados: si la limpieza con IA pierde una buena parte de tu texto o el final, Oruri pega el texto completo.",
  "Long files are compressed before going to Groq, so one file can be up to about 1 h 40 min instead of 12 min.": "Los archivos largos se comprimen antes de ir a Groq, así que cada archivo puede durar hasta 1 h 40 min más o menos, en lugar de 12 min.",
  "Match system": "Como el sistema",
  "Menu": "Menú",
