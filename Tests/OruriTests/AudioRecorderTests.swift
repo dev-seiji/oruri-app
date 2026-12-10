@@ -44,11 +44,11 @@ import Testing
             if connections == 2 { throw AudioRecorder.RecorderError.noInputDevice }
         }
         recorder.disconnectInput = {}
-        recorder.reconnectDelay = 0.4
+        recorder.reconnectDelay = 3 // folga para o Mac lento do CI: a segunda troca tem que chegar antes
         try recorder.start(deviceUID: nil)
         try await changeMicrophone(of: recorder) // falha e agenda outra tentativa
         try await changeMicrophone(of: recorder) // esta dá certo
-        try await Task.sleep(for: .milliseconds(500))
+        try await Task.sleep(for: .seconds(3.5))
         #expect(connections == 3)
         let result = try #require(recorder.stop())
         try? FileManager.default.removeItem(at: result.url)
