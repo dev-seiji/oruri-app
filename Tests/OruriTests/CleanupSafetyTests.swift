@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Oruri
 
@@ -110,6 +111,41 @@ import Testing
         // Quase do tamanho certo, mas sem o final.
         #expect(!LLMCleanup.keepsFacts(original: spoken, improved: Self.spokenStart + Self.spokenMiddle, allowEdits: edits))
         #expect(!safe(spoken, Self.spokenStart + Self.spokenMiddle, edits: edits))
+    }
+
+    /// De ponta a ponta com uma IA falsa: ela devolve 31 das 87 palavras e o que segue para a colagem é o original.
+    @MainActor @Test(arguments: [true, false]) func truncatedAIAnswerDeliversTheOriginal(improve: Bool) async throws {
+        let spoken = Self.spokenStart + Self.spokenMiddle + Self.spokenEnd
+        #expect(spoken.split(separator: " ").count == 87)
+        #expect(Self.spokenStart.split(separator: " ").count == 31)
+        var settings = Settings()
+        settings.cleanupEngine = "Groq"
+        settings.improveWording = improve
+        var calls = 0
+        // Na conferência de sentido ela diz "SAME", para só a trava poder barrar o corte.
+        let ai: LLMCleanup.Ask = { text, _ in
+            calls += 1
+            return text.hasPrefix("A:") ? "SAME" : Self.spokenStart
+        }
+        let cleaned = try await LLMCleanup.clean(spoken, settings: settings, ask: ai)
+        #expect(cleaned == spoken)
+        #expect(calls == (improve ? 2 : 1)) // reescrita rejeitada + limpeza normal, ou só a limpeza
+        let delivered = await DictationController.cleanOrKeep(spoken, settings: settings, ask: ai) { Issue.record($0) }
+        #expect(delivered == spoken)
+    }
+
+    @MainActor @Test(arguments: [true, false]) func failedOrTimedOutAIDeliversTheOriginal(improve: Bool) async {
+        let spoken = Self.spokenStart + Self.spokenMiddle + Self.spokenEnd
+        var settings = Settings()
+        settings.cleanupEngine = "Groq"
+        settings.improveWording = improve
+        let failures: [Error] = [URLError(.timedOut), LLMCleanup.CleanupError.bad("Groq cleanup failed")]
+        for failure in failures {
+            var reported = 0
+            let delivered = await DictationController.cleanOrKeep(spoken, settings: settings, ask: { _, _ in throw failure }) { _ in reported += 1 }
+            #expect(delivered == spoken)
+            #expect(reported == 1)
+        }
     }
 
     @Test func completeRewriteOfLongTextIsAccepted() {

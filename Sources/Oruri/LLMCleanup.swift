@@ -66,7 +66,15 @@ enum LLMCleanup {
         return rules.joined(separator: "\n")
     }
 
-    static func clean(_ text: String, settings: Settings) async throws -> String {
+    /// Um pedido à IA. Os testes passam um falso, sem rede nem Keychain.
+    typealias Ask = (_ text: String, _ system: String) async throws -> String
+
+    static func clean(_ text: String, settings: Settings, ask: Ask? = nil) async throws -> String {
+        let ask: Ask = ask ?? { message, system in
+            settings.cleanupEngine == "Groq"
+                ? try await groq(message, system: system)
+                : try await ollama(message, system: system, endpoint: settings.ollamaEndpoint, model: settings.ollamaModel)
+        }
         // Limpa todo texto, no Ollama (Mac) ou na Groq (nuvem, bem mais rápida). A trava `isSafe` devolve o original se a IA mudar o que foi dito.
         let prompt = systemPrompt(language: settings.transcriptionLanguage,
                                   smartFormatting: settings.smartFormatting, spokenEdits: settings.spokenEdits)
@@ -76,15 +84,13 @@ enum LLMCleanup {
         if settings.cleanupEngine == "Groq" && settings.improveWording {
             let improvePrompt = systemPrompt(language: settings.transcriptionLanguage, smartFormatting: settings.smartFormatting,
                                              spokenEdits: settings.spokenEdits, improve: true)
-            let improved = unwrap(try await groq(userMessage(text), system: improvePrompt))
+            let improved = unwrap(try await ask(userMessage(text), improvePrompt))
             var same = keepsFacts(original: text, improved: improved, allowEdits: settings.spokenEdits)
-            if same { same = try await groqSameMeaning(text, improved) }
+            if same { same = try await groqSameMeaning(text, improved, ask: ask) }
             log.notice("improve: \(same ? "kept" : "rejected", privacy: .public) after \(Int(Date().timeIntervalSince(start) * 1000)) ms")
             if same { return improved }
         }
-        let output = settings.cleanupEngine == "Groq"
-            ? try await groq(userMessage(text), system: prompt)
-            : try await ollama(userMessage(text), system: prompt, endpoint: settings.ollamaEndpoint, model: settings.ollamaModel)
+        let output = try await ask(userMessage(text), prompt)
         log.notice("cleanup: \(settings.cleanupEngine, privacy: .public) took \(Int(Date().timeIntervalSince(start) * 1000)) ms")
         let cleaned = unwrap(output)
         return isSafe(original: text, cleaned: cleaned, allowEdits: settings.spokenEdits) ? cleaned : text
@@ -227,8 +233,8 @@ enum LLMCleanup {
     }
 
     /// Segunda opinião da Groq: B diz exatamente o mesmo que A? Na dúvida, não.
-    private static func groqSameMeaning(_ original: String, _ improved: String) async throws -> Bool {
-        let answer = try await groq("A:\n<<<\n\(original)\n>>>\nB:\n<<<\n\(improved)\n>>>", system: """
+    private static func groqSameMeaning(_ original: String, _ improved: String, ask: Ask) async throws -> Bool {
+        let answer = try await ask("A:\n<<<\n\(original)\n>>>\nB:\n<<<\n\(improved)\n>>>", """
         You compare two versions of a dictated text. Answer with one word: SAME if B says exactly the same things as A         (same facts, people, numbers, dates, times, negations, intent and tense), or DIFFERENT if anything was changed,         added or lost. Ignore wording, word order, punctuation and grammar fixes.
         """)
         return answer.uppercased().contains("SAME") && !answer.uppercased().contains("DIFFERENT")

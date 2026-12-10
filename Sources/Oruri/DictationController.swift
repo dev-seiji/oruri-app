@@ -206,11 +206,7 @@ final class DictationController {
 
             let verbatim = s.verbatimInAI && targetBundleID.map(LLMCleanup.verbatimBundleIDs.contains) == true
             if s.llmCleanup && !verbatim {
-                do {
-                    text = try await LLMCleanup.clean(text, settings: s)
-                } catch {
-                    state.showToast(error.localizedDescription) // segue com o texto sem limpeza
-                }
+                text = await Self.cleanOrKeep(text, settings: s) { state.showToast($0.localizedDescription) }
             }
             if s.addSpaceAfterSentence, let last = text.last, ".?!".contains(last), source == .dictation {
                 text += " "
@@ -258,6 +254,17 @@ final class DictationController {
         // Sem histórico salvo: nada fica em disco além do necessário para colar.
         if !s.saveHistory && recording.status == .done { Store.deleteAudio(for: recording); clearAudioRef(recording.id) }
         applyRetention()
+    }
+
+    /// Limpeza por IA que nunca perde o ditado: se falhar ou estourar o tempo, segue o texto sem limpeza.
+    static func cleanOrKeep(_ text: String, settings: Settings, ask: LLMCleanup.Ask? = nil,
+                            onError: (Error) -> Void) async -> String {
+        do {
+            return try await LLMCleanup.clean(text, settings: settings, ask: ask)
+        } catch {
+            onError(error)
+            return text
+        }
     }
 
     private func update(_ recording: Recording) {
