@@ -43,7 +43,7 @@ para aprender como as ferramentas de IA se comportam num app de verdade. Eu desc
 testava cada versão no meu Mac e aprovava cada mudança; o Claude escrevia o código. No caminho:
 
 - um roteiro de 29 itens, feitos um de cada vez, da ideia à versão pronta (da 0.1.0 à 0.7.1, veja o [CHANGELOG.md](CHANGELOG.md));
-- toda mudança passa pelo `./qa.sh`: 59 testes automáticos (números por extenso, correções faladas, travas da IA, detecção
+- toda mudança passa pelo `./qa.sh`: 70 testes automáticos (números por extenso, correções faladas, travas da IA, detecção
   de silêncio…), conferência das traduções nos 4 idiomas da interface, o build e o app abrindo;
 - duas varreduras do Claude Security, com todos os achados confirmados corrigidos (na 0.5.7 e na 0.7.1);
 - decisões baseadas em medições reais, como os cabeçalhos de limite da Groq e a velocidade do Ollama num Mac de 8 GB.
