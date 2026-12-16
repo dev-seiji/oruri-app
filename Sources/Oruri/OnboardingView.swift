@@ -56,9 +56,7 @@ struct OnboardingView: View {
 
     private var header: some View {
         VStack(spacing: 6) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 64, height: 64)
+            OruriLogoView(size: 64)
                 .background(Circle().fill(Theme.stageRing).frame(width: 92, height: 92))
                 .padding(.bottom, 10)
             Text(T("Welcome to Oruri"))

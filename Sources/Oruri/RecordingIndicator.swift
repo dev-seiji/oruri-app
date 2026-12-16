@@ -130,7 +130,8 @@ struct RecordingIndicatorView: View {
             .transition(.opacity)
         } else {
             HStack(spacing: 8) {
-                Image(nsImage: state.dictationAppIcon ?? NSApp.applicationIconImage)
+                Image(nsImage: state.dictationAppIcon ?? OruriLogo.image)
+                    .renderingMode(.original)
                     .resizable()
                     .interpolation(.high)
                     .frame(width: 20, height: 20)

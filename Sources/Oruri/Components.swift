@@ -1,4 +1,42 @@
+import AppKit
 import SwiftUI
+
+/// Logo oficial do Oruri com as cores originais (PNG empacotado no app), em vez de `NSApp.applicationIconImage`,
+/// que no macOS herda o estilo monocromático/tingido configurado para ícones do sistema.
+enum OruriLogo {
+    static let resourceName = "OruriLogo"
+
+    static let image: NSImage = load() ?? NSApp?.applicationIconImage ?? NSImage()
+
+    static func load(bundle: Bundle = .main, fallbackURL: URL? = nil) -> NSImage? {
+        let candidates: [URL] = [
+            bundle.url(forResource: resourceName, withExtension: "png"),
+            fallbackURL,
+            URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+                .appendingPathComponent("Icon/oruri-1024.png"),
+        ].compactMap { $0 }
+        for url in candidates {
+            if let img = NSImage(contentsOf: url) {
+                img.isTemplate = false
+                return img
+            }
+        }
+        return nil
+    }
+}
+
+/// Exibe o logo oficial do Oruri sempre nas cores originais.
+struct OruriLogoView: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(nsImage: OruriLogo.image)
+            .renderingMode(.original)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size, height: size)
+    }
+}
 
 /// Tecla desenhada como "keycap" (ex.: o `fn` na Home).
 struct KeyCap: View {

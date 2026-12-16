@@ -122,9 +122,7 @@ struct TopBar: View {
                     .keyboardShortcut("[", modifiers: .command)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 22, height: 22)
+            OruriLogoView(size: 22)
             Text(T("Oruri"))
                 .font(.system(size: 14, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.primaryText)
@@ -356,9 +354,7 @@ struct ProView: View {
     var body: some View {
         VStack(spacing: 14) {
             ZStack(alignment: .bottomTrailing) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable()
-                    .frame(width: 72, height: 72)
+                OruriLogoView(size: 72)
                 Image(systemName: "sparkles")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.highlight)

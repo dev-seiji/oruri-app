@@ -76,7 +76,7 @@ struct SettingsView: View {
 
             Rectangle().fill(Theme.divider).frame(height: 1)
             HStack {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 16, height: 16)
+                OruriLogoView(size: 16)
                 Text(T("Oruri"))
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.secondaryText)
@@ -1235,9 +1235,7 @@ struct UpdatesPane: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 40, height: 40)
+            OruriLogoView(size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Oruri \(version)").font(.system(size: 13, weight: .semibold))
                 Text(T("Automatic updates aren't available yet. New versions are installed by building the app again."))

@@ -27,6 +27,7 @@ step "Build do app"
 if build=$(./build-app.sh 2>&1); then ok "$(defaults read "$PWD/build/Oruri.app/Contents/Info" CFBundleShortVersionString) compilado"
 else print -r -- "$build" | grep -E "error" | head; bad "build falhou"; fi
 for f in es pt ja; do [[ -f build/Oruri.app/Contents/Resources/$f.json ]] || bad "falta $f.json no app"; done
+[[ -f build/Oruri.app/Contents/Resources/OruriLogo.png ]] || bad "falta OruriLogo.png no app"
 
 # ORURI_QA_NO_LAUNCH=1 pula esta etapa (usado na cópia pública, para não abrir um segundo Oruri de outra pasta).
 if [[ -z "${ORURI_QA_NO_LAUNCH:-}" ]]; then

@@ -11,6 +11,7 @@ rm -rf "${APP:?}"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Oruri"
 cp Icon/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp Icon/oruri-1024.png "$APP/Contents/Resources/OruriLogo.png"
 cp Localization/*.json "$APP/Contents/Resources/" 2>/dev/null || true
 cp Icon/menubar/MenuBarIcon.png Icon/menubar/MenuBarIcon@2x.png "$APP/Contents/Resources/"
 

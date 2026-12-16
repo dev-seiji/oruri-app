@@ -89,9 +89,12 @@ final class DictationController {
             return
         }
         if s.playSound { SystemIntegration.playStartSound() }
-        // Ícone do app em que o texto vai entrar, mostrado na bolha.
+        // Ícone do app em que o texto vai entrar, mostrado na bolha (para o próprio Oruri, usa o logo colorido).
         interruptedRecording = false
-        state.dictationAppIcon = NSWorkspace.shared.frontmostApplication?.icon
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        state.dictationAppIcon = frontmost?.processIdentifier == ProcessInfo.processInfo.processIdentifier
+            ? OruriLogo.image
+            : frontmost?.icon
         state.phase = .recording
         // A pausa da música roda em segundo plano; se a gravação já acabou quando ela termina, retoma na hora.
         if s.pauseMedia {

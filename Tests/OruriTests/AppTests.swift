@@ -157,6 +157,38 @@ import AVFoundation
         let combo = ComboShortcut(modifiers: [.control, .shift], keyCode: 2, label: "⌃⇧D")
         #expect(ComboShortcut(encoded: combo.encoded) == combo)
     }
+
+    /// O logo dentro do app deve vir da imagem original colorida (não de `NSApp.applicationIconImage`,
+    /// que herda ícones monocromáticos/tingidos do macOS).
+    @Test func inAppLogoUsesOriginalColorAsset() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let logoURL = root.appendingPathComponent("Icon/oruri-1024.png")
+        let image = try #require(OruriLogo.load(fallbackURL: logoURL))
+        #expect(!image.isTemplate)
+
+        // Confirma que a imagem empacotada tem cor azul real (não é escala de cinza).
+        let tiff = try #require(image.tiffRepresentation)
+        let rep = try #require(NSBitmapImageRep(data: tiff))
+        let color = try #require(rep.colorAt(x: rep.pixelsWide / 4, y: rep.pixelsHigh / 4)?.usingColorSpace(.sRGB))
+        #expect(color.blueComponent - color.redComponent > 0.25)
+
+        // Nenhuma tela deve usar `NSApp.applicationIconImage` diretamente (só o fallback interno de `OruriLogo`).
+        let sources = root.appendingPathComponent("Sources/Oruri")
+        var directIconUses: [String] = []
+        for file in try FileManager.default.contentsOfDirectory(at: sources, includingPropertiesForKeys: nil)
+        where file.pathExtension == "swift" && file.lastPathComponent != "Components.swift" {
+            for line in try String(contentsOf: file, encoding: .utf8).components(separatedBy: .newlines)
+            where line.contains("applicationIconImage") {
+                directIconUses.append("\(file.lastPathComponent): \(line.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+        #expect(directIconUses.isEmpty, "\(directIconUses)")
+
+        // O script de empacotamento precisa copiar OruriLogo.png para dentro de Contents/Resources.
+        let buildScript = try String(contentsOf: root.appendingPathComponent("build-app.sh"), encoding: .utf8)
+        #expect(buildScript.contains("OruriLogo.png"))
+    }
 }
 
 /// Saldo de pedidos da Groq (item 12): valores reais de 1 nov 2026, um pedido volta a cada 43,2 s.
