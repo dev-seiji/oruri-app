@@ -435,19 +435,25 @@ enum Hallucination {
             return isLikely(text, segments: segments) ? "" : text
         }
 
-        let audio = audioURL.flatMap(SilenceDetector.load)
+        // Abre o arquivo só quando um trecho precisar da checagem de janela (e lê só a janela, não o áudio inteiro).
+        var file: AVAudioFile?
+        var opened = false
         var kept: [Segment] = []
         for seg in segments {
             if isLikely(seg.text, segments: [seg]) {
                 log.notice("dropped hallucination segment: noSpeech=\(seg.noSpeech, format: .fixed(precision: 2)) conf=\(seg.confidence ?? 0, format: .fixed(precision: 2)) phrase=\(isPhrase(seg.text))")
                 continue
             }
-            if isPhrase(seg.text), let audio, let start = seg.start, let end = seg.end, end - start >= 0.25,
+            if isPhrase(seg.text), audioURL != nil, let start = seg.start, let end = seg.end, end - start >= 0.25,
                // Tempos vindos da nuvem: fora do áudio ou inválidos, não dá para julgar (mantém o trecho).
-               start.isFinite, end.isFinite, start >= 0, start < Double(audio.samples.count) / audio.sampleRate,
-               SilenceDetector.isSilent(audio, from: max(0, start - 0.25), to: end + 0.25) {
-                log.notice("dropped phrase segment with silent audio window: start=\(start, format: .fixed(precision: 2)) end=\(end, format: .fixed(precision: 2))")
-                continue
+               start.isFinite, end.isFinite, start >= 0 {
+                if !opened { opened = true; file = audioURL.flatMap { try? AVAudioFile(forReading: $0) } }
+                if let file, file.length > 0, start < Double(file.length) / file.processingFormat.sampleRate,
+                   let window = SilenceDetector.load(file, from: max(0, start - 0.25), to: end + 0.25),
+                   SilenceDetector.isSilent(window) {
+                    log.notice("dropped phrase segment with silent audio window: start=\(start, format: .fixed(precision: 2)) end=\(end, format: .fixed(precision: 2))")
+                    continue
+                }
             }
             kept.append(seg)
         }
@@ -467,15 +473,29 @@ enum SilenceDetector {
     /// Carrega o áudio em memória já filtrado na faixa de voz (passa-alta de 220 Hz, 2ª ordem)
     /// para descartar DC, zumbido de 50/60/120 Hz e ronco grave de ventilador/ar-condicionado.
     static func load(_ url: URL) -> AudioData? {
-        guard let file = try? AVAudioFile(forReading: url), file.length > 0,
-              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat,
-                                            frameCapacity: AVAudioFrameCount(file.length)),
-              (try? file.read(into: buffer)) != nil,
+        guard let file = try? AVAudioFile(forReading: url), file.length > 0 else { return nil }
+        return load(file, from: 0, to: Double(file.length) / file.processingFormat.sampleRate)
+    }
+
+    /// Lê só o recorte `[start, end]` (segundos) do arquivo, sem carregar o resto. Os tempos do resultado
+    /// são relativos ao início do recorte. Lê 0,1 s antes só para aquecer o filtro e o descarta depois.
+    static func load(_ file: AVAudioFile, from start: Double, to end: Double) -> AudioData? {
+        let rate = file.processingFormat.sampleRate
+        guard start.isFinite, end.isFinite, rate > 0 else { return nil }
+        let total = Double(file.length)
+        let lo = Int64(max(0, min(total, (start * rate).rounded(.down))))
+        let hi = Int64(max(Double(lo), min(total, (end * rate).rounded(.up))))
+        guard hi > lo else { return nil }
+        let pre = min(lo, Int64(0.1 * rate))
+        file.framePosition = lo - pre
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat,
+                                            frameCapacity: AVAudioFrameCount(hi - lo + pre)),
+              (try? file.read(into: buffer, frameCount: AVAudioFrameCount(hi - lo + pre))) != nil,
               let raw = buffer.floatChannelData?[0] else { return nil }
         let count = Int(buffer.frameLength)
-        guard count > 0 else { return nil }
-        let rate = file.processingFormat.sampleRate
-        return AudioData(samples: highPass(raw, count: count, sampleRate: rate, cutoff: 220), sampleRate: rate)
+        guard count > Int(pre) else { return nil }
+        let filtered = highPass(raw, count: count, sampleRate: rate, cutoff: 220)
+        return AudioData(samples: Array(filtered[Int(pre)...]), sampleRate: rate)
     }
 
     /// Silencioso quando não há fala sustentada (≥ 150 ms) acima do ruído de fundo na faixa de voz.

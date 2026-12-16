@@ -110,6 +110,40 @@ import Testing
         #expect(!SilenceDetector.isSilent(data, from: 0, to: .infinity))
     }
 
+    /// Memória: a janela lida do arquivo bate com a mesma fatia do carregamento completo.
+    @Test func windowedLoadMatchesFullLoad() throws {
+        let url = try wavSamples(seconds: 3) { i, rate in sin(2 * .pi * 440 * Double(i) / rate) * 0.1 + 0.05 }
+        defer { try? FileManager.default.removeItem(at: url) }
+        let full = try #require(SilenceDetector.load(url))
+        let file = try AVAudioFile(forReading: url)
+        let win = try #require(SilenceDetector.load(file, from: 1.0, to: 1.5))
+        let lo = Int(1.0 * full.sampleRate)
+        #expect(win.samples.count == Int(0.5 * full.sampleRate))
+        // Com 0,1 s de pré-aquecimento o transiente do passa-alta (220 Hz) já decaiu: sobra só erro de float.
+        for (i, v) in win.samples.enumerated() { #expect(abs(v - full.samples[lo + i]) < 1e-3) }
+    }
+
+    /// Sem frase pronta o arquivo nem é aberto: URL inexistente não atrapalha.
+    @Test func filterDoesNotNeedAudioWithoutPhrase() {
+        let segs = [Seg(text: " Manda o relatório.", noSpeech: 0.01, confidence: -0.05, start: 0, end: 1.4)]
+        let missing = URL(fileURLWithPath: "/nonexistent/\(UUID().uuidString).wav")
+        #expect(Hallucination.filter(text: " Manda o relatório.", segments: segs, audioURL: missing) == " Manda o relatório.")
+    }
+
+    @Test func phraseOverSilentWindowInLongFileIsDropped() throws {
+        // 20 s: voz nos primeiros 5 s, silêncio depois; "E aí" inventado em 12–13 s.
+        let url = try wavSamples(seconds: 20) { i, rate in
+            let t = Double(i) / rate
+            return t < 5 ? sin(2 * .pi * 450 * t) * 0.08 : 0
+        }
+        defer { try? FileManager.default.removeItem(at: url) }
+        let segs = [
+            Seg(text: " Manda o relatório.", noSpeech: 0.01, confidence: -0.05, start: 0, end: 4.5),
+            Seg(text: " E aí", noSpeech: 0.2, confidence: -0.45, start: 12, end: 13),
+        ]
+        #expect(Hallucination.filter(text: " Manda o relatório. E aí", segments: segs, audioURL: url) == "Manda o relatório.")
+    }
+
     // MARK: Silêncio, com áudios gerados na hora
 
     func wav(seconds: Double, amplitude: Double, noise: Bool) throws -> URL {
