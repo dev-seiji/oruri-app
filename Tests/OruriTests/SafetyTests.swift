@@ -95,6 +95,21 @@ import Testing
         #expect(!Hallucination.isLikely("E aí", segments: []))
     }
 
+    /// Tempos inválidos da Groq (enormes, NaN, infinito, negativos, além do áudio) não derrubam o app nem apagam fala.
+    @Test func invalidGroqTimestampsFailOpen() throws {
+        let audio = try wav(seconds: 1, amplitude: 0, noise: false)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let cases: [(Double, Double)] = [(1e30, 2e30), (0.0, .nan), (0.0, .infinity), (-5.0, 1.0), (30.0, 32.0)]
+        for (start, end) in cases {
+            let seg = [Seg(text: " E aí", noSpeech: 0.1, confidence: -0.3, start: start, end: end)]
+            #expect(Hallucination.filter(text: " E aí", segments: seg, audioURL: audio) == " E aí")
+        }
+        let data = try #require(SilenceDetector.load(audio))
+        #expect(!SilenceDetector.isSilent(data, from: 1e30, to: 2e30))
+        #expect(!SilenceDetector.isSilent(data, from: .nan, to: 1))
+        #expect(!SilenceDetector.isSilent(data, from: 0, to: .infinity))
+    }
+
     // MARK: Silêncio, com áudios gerados na hora
 
     func wav(seconds: Double, amplitude: Double, noise: Bool) throws -> URL {

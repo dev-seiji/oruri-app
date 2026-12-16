@@ -443,6 +443,8 @@ enum Hallucination {
                 continue
             }
             if isPhrase(seg.text), let audio, let start = seg.start, let end = seg.end, end - start >= 0.25,
+               // Tempos vindos da nuvem: fora do áudio ou inválidos, não dá para julgar (mantém o trecho).
+               start.isFinite, end.isFinite, start >= 0, start < Double(audio.samples.count) / audio.sampleRate,
                SilenceDetector.isSilent(audio, from: max(0, start - 0.25), to: end + 0.25) {
                 log.notice("dropped phrase segment with silent audio window: start=\(start, format: .fixed(precision: 2)) end=\(end, format: .fixed(precision: 2))")
                 continue
@@ -488,9 +490,12 @@ enum SilenceDetector {
 
     /// Avalia apenas o recorte `[start, end]` (em segundos) do áudio já carregado.
     static func isSilent(_ audio: AudioData, from start: Double, to end: Double) -> Bool {
-        let lo = max(0, min(audio.samples.count, Int((start * audio.sampleRate).rounded(.down))))
-        let hi = max(lo, min(audio.samples.count, Int((end * audio.sampleRate).rounded(.up))))
-        guard hi > lo else { return true }
+        // Tempos vindos da nuvem podem ser NaN/infinito/enormes: não dá para julgar, então não é silêncio.
+        guard start.isFinite, end.isFinite else { return false }
+        let n = Double(audio.samples.count)
+        let lo = Int(max(0, min(n, (start * audio.sampleRate).rounded(.down))))
+        let hi = max(lo, Int(max(0, min(n, (end * audio.sampleRate).rounded(.up)))))
+        guard hi > lo else { return false } // recorte vazio/fora do áudio: sem o que julgar
         return isSilent(samples: audio.samples[lo..<hi], sampleRate: audio.sampleRate)
     }
 
