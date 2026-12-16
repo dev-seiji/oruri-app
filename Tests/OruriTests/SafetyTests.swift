@@ -30,7 +30,7 @@ import Testing
         #expect(Hallucination.isLikely(" E aí", segments: [Seg(noSpeech: 0.72, confidence: -0.46)]))
         #expect(Hallucination.isLikely("E, aí?", segments: [Seg(noSpeech: 0.2, confidence: -0.75)]))
         #expect(Hallucination.isLikely("E aí. E aí.", segments: [Seg(noSpeech: 0.15, confidence: -0.80)]))
-        #expect(Hallucination.isLikely("qualquer coisa", segments: [Seg(noSpeech: 0.90, confidence: -0.30)]))
+        #expect(Hallucination.isLikely(" E aí", segments: [Seg(noSpeech: 0.90, confidence: -0.30)]))
         #expect(Hallucination.isLikely("e aí e aí e aí", segments: [Seg(noSpeech: 0.10, confidence: -0.20, compressionRatio: 2.8)]))
     }
 
@@ -74,6 +74,17 @@ import Testing
         defer { try? FileManager.default.removeItem(at: realEaiAudio) }
         let realEaiSeg = [Seg(text: "E aí", noSpeech: 0.088, confidence: -0.407, start: 0.2, end: 0.85)]
         #expect(Hallucination.filter(text: "E aí", segments: realEaiSeg, audioURL: realEaiAudio) == "E aí")
+    }
+
+    /// no_speech alto sozinho não apaga frase real; só com confiança baixa (ou frase pronta).
+    @Test func conservativeNoSpeechRules() {
+        let frase = "Vou mandar o relatório amanhã"
+        #expect(!Hallucination.isLikely(frase, segments: [Seg(noSpeech: 0.9, confidence: -0.3)]))
+        #expect(!Hallucination.isLikely(frase, segments: [Seg(noSpeech: 0.9, confidence: nil)]))
+        #expect(!Hallucination.isLikely(frase, segments: [Seg(noSpeech: 0.7, confidence: -0.7)]))
+        #expect(Hallucination.isLikely(frase, segments: [Seg(noSpeech: 0.7, confidence: -1.2)]))
+        #expect(Hallucination.isLikely(frase, segments: [Seg(noSpeech: 0.9, confidence: -0.9)]))
+        #expect(Hallucination.isLikely("E aí", segments: [Seg(noSpeech: 0.9, confidence: -0.3)]))
     }
 
     @Test func realSpeechIsKept() {

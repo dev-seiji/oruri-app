@@ -418,10 +418,10 @@ enum Hallucination {
         if isPhrase(text), (confidence.map { $0 < -0.55 } ?? false) || noSpeech > 0.5 { return true }
         // Loop repetitivo típico do Whisper.
         if let maxCompression, maxCompression > 2.4 { return true }
-        // Quase certeza de silêncio mesmo quando o modelo turbo devolve confiança moderada.
-        if noSpeech > 0.85 { return true }
+        // O turbo devolve no_speech alto em fala real após uma pausa: só descarta com confiança baixa (ausente não conta).
+        if noSpeech > 0.85, isPhrase(text) || (confidence.map { $0 < -0.8 } ?? false) { return true }
         // Regra clássica do Whisper: provável silêncio e texto sem confiança.
-        if let confidence, noSpeech > 0.6 && confidence < -0.5 { return true }
+        if let confidence, noSpeech > 0.6 && confidence < -1.0 { return true }
         // Texto muito sem confiança, com algum sinal de silêncio.
         if let confidence, confidence < -1.0 && noSpeech > 0.3 { return true }
         return false
