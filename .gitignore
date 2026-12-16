@@ -15,3 +15,5 @@ Localization/.keys.json
 *.cer
 .env
 .wrangler/
+.vercel/
+.env*.local

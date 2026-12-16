@@ -4,7 +4,7 @@
 
 <p align="center">Dictation for macOS: hold a key, speak, and the text lands in the app you're using.<br>It also transcribes audio and video files you drag in, on your own Mac or in the cloud.</p>
 
-<p align="center"><a href="https://oruri.pages.dev"><b>oruri.pages.dev</b></a> · the Oruri website (in Portuguese)</p>
+<p align="center"><a href="https://oruri-app.vercel.app"><b>oruri-app.vercel.app</b></a> · the Oruri website (in Portuguese)</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-1E50A2?style=flat-square&logo=apple&labelColor=0F2350" alt="macOS 14 or later">

@@ -4,7 +4,7 @@
 
 <p align="center">Dictado para macOS: mantén pulsada una tecla, habla, y el texto entra en la app que estés usando.<br>También transcribe audios y vídeos que arrastras, en tu propio Mac o en la nube.</p>
 
-<p align="center"><a href="https://oruri.pages.dev"><b>oruri.pages.dev</b></a> · el sitio de Oruri (en portugués)</p>
+<p align="center"><a href="https://oruri-app.vercel.app"><b>oruri-app.vercel.app</b></a> · el sitio de Oruri (en portugués)</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-1E50A2?style=flat-square&logo=apple&labelColor=0F2350" alt="macOS 14 o posterior">
