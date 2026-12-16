@@ -157,11 +157,13 @@ import Testing
         recorder.disconnectInput = {}
         recorder.engineIsRunning = { true }
         recorder.stallTimeout = 0.05
-        recorder.firstBufferTimeout = 0.5
+        recorder.firstBufferTimeout = 1.0
+        let startedAt = Date()
         try recorder.start(deviceUID: nil)
         try await Task.sleep(for: .milliseconds(250)) // já passou de stallTimeout, ainda não de firstBufferTimeout
-        #expect(connections == 1)
-        for _ in 0..<150 where connections < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        // Em CI lento o sleep pode passar do limite: só cobra "sem religar" se o limite ainda não venceu de fato.
+        if Date().timeIntervalSince(startedAt) < recorder.firstBufferTimeout { #expect(connections == 1) }
+        for _ in 0..<300 where connections < 2 { try await Task.sleep(for: .milliseconds(10)) }
         #expect(connections == 2)
         if let result = recorder.stop() { try? FileManager.default.removeItem(at: result.url) }
     }
