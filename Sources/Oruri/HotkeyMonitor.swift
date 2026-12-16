@@ -50,6 +50,16 @@ final class HotkeyMonitor {
 
     private static let tapThreshold: TimeInterval = 0.3   // abaixo disso é um "toque", não "segurar"
     private static let doubleTapWindow: TimeInterval = 0.45
+    /// Sem gravação, um "pressionado" com mais que isso perdeu o evento de soltar; com gravação, o teto é `maxHold`.
+    var staleAfterIdle: TimeInterval = 1.5
+    var maxHold: TimeInterval = 300
+
+    /// O soltar se perdeu (Secure Input, troca de app, suspensão)? Só vale se não há debounce de soltar em curso.
+    private var pressIsStale: Bool {
+        guard let pressedAt, pendingRelease == nil else { return false }
+        let held = now().timeIntervalSince(pressedAt)
+        return held > maxHold || (held > staleAfterIdle && !isRecording())
+    }
 
     func start() {
         stop()
@@ -126,6 +136,11 @@ final class HotkeyMonitor {
         }
         // Atalho composto só de modificadoras (ex.: ⌃⇧): começa quando todas estão juntas, só termina ao soltar uma delas
         // (uma modificadora extra durante o gesto não derruba a gravação).
+        if activeModifierCombo != nil, flags.isSuperset(of: activeModifierCombo!.modifiers), pressIsStale {
+            // Soltar perdido: descarta o estado preso e trata como um novo aperto.
+            activeModifierCombo = nil
+            pressedAt = nil
+        }
         if let active = activeModifierCombo {
             if !flags.isSuperset(of: active.modifiers) {
                 activeModifierCombo = nil
@@ -208,13 +223,15 @@ final class HotkeyMonitor {
     }
 
     private func pressed() {
+        let stale = pressIsStale
         pendingRelease?.cancel()
         pendingRelease = nil
         pendingTapCancel?.cancel()
         pendingTapCancel = nil
         // Evento duplicado enquanto a tecla já está pressionada não pode sobrescrever `pressedAt`
         // (senão soltar logo depois pareceria um toque curto e cancelaria o ditado).
-        guard pressedAt == nil else { return }
+        // Se o soltar se perdeu (`stale`), o estado é descartado e este é um aperto novo.
+        guard pressedAt == nil || stale else { return }
         otherKeyDuringPress = false
         pressedAt = now()
         // A gravação mãos-livres pode ter parado sozinha (microfone caiu): este toque já começa outra.

@@ -130,4 +130,42 @@ import Testing
         try await Task.sleep(for: .milliseconds(550))
         #expect(h.recording && h.cancels == 0)
     }
+
+    /// Soltar perdido: o próximo aperto reinicia o estado e volta a iniciar o ditado.
+    @Test func lostReleaseRecoversOnNextPress() {
+        let h = Harness(triggers: ["Fn"])
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
+        #expect(h.starts == 1)
+        h.recording = false // a gravação caiu e o evento de soltar nunca chegou
+        h.advance(2)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
+        #expect(h.starts == 2)
+        // Com gravação ainda ativa, vale o teto de `maxHold`.
+        h.advance(h.monitor.maxHold + 1)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
+        #expect(h.starts == 2 && h.stops == 0 && h.recording) // já grava: não duplica, mas o estado foi reiniciado
+    }
+
+    /// Evento duplicado durante um hold normal continua ignorado (pressedAt não muda).
+    @Test func duplicatePressDuringHoldIsIgnored() {
+        let h = Harness(triggers: ["Fn"], releaseDebounce: 0)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
+        h.advance(1)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
+        h.advance(0.5)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: [])
+        #expect(h.starts == 1 && h.stops == 1 && h.cancels == 0) // soltar após 1,5 s é hold, não toque
+    }
+
+    /// Combo só de modificadoras preso (soltar perdido) é reiniciado no próximo aperto.
+    @Test func staleModifierComboRecovers() {
+        let combo = ComboShortcut(modifiers: [.control, .shift], keyCode: nil, label: "⌃⇧")
+        let h = Harness(triggers: [combo.encoded], releaseDebounce: 0.0)
+        h.monitor.handleFlags(keyCode: 59, modifierFlags: [.control, .shift])
+        #expect(h.starts == 1)
+        h.recording = false
+        h.advance(2)
+        h.monitor.handleFlags(keyCode: 59, modifierFlags: [.control, .shift])
+        #expect(h.starts == 2)
+    }
 }
