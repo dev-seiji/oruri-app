@@ -120,6 +120,7 @@
 
   // ---------- seção presa: abas pulam para o passo ----------
   const track = $("[data-track]"), tabs = $$("[data-tab]"), fixes = $$("[data-fix]");
+  let tabTarget = -1, tabUntil = 0;
   const selectFix = (idx) => {
     fixIdx = idx;
     tabs.forEach((tab, i) => { tab.setAttribute("aria-selected", String(i === idx)); tab.tabIndex = i === idx ? 0 : -1; });
@@ -134,7 +135,9 @@
     fixes[i].setAttribute("aria-labelledby", `tab-${i}`);
     if (i) fixes[i].setAttribute("aria-hidden", "true");
     tab.addEventListener("click", () => {
-      selectFix(i); // já marca a aba agora; o laço confirma depois da rolagem suave
+      // Marca a aba já; durante a rolagem suave (até 1,5 s) o laço não volta para as abas do caminho.
+      tabTarget = i; tabUntil = performance.now() + 1500;
+      selectFix(i);
       const room = track.offsetHeight - innerHeight;
       scrollTo({ top: track.getBoundingClientRect().top + scrollY + ((i + 0.15) / tabs.length) * room, behavior: "smooth" });
     });
@@ -239,7 +242,9 @@
       const pr = clamp((y - M.track.y) / Math.max(1, room), 0, 0.9999) * tabs.length;
       const idx = Math.floor(pr), part = pr - idx;
       tabs.forEach((tab, i) => tab.style.setProperty("--part", i < idx ? "1" : i === idx ? part.toFixed(3) : "0"));
-      if (idx !== fixIdx) selectFix(idx);
+      const clicking = tabTarget >= 0 && idx !== tabTarget && performance.now() < tabUntil;
+      if (idx === tabTarget || !clicking) tabTarget = -1;
+      if (idx !== fixIdx && !clicking) selectFix(idx);
     }
 
     // 5) demonstração em fases, só enquanto está na tela
