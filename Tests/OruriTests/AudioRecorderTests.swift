@@ -149,6 +149,23 @@ import Testing
         #expect(abs(Double(file.length) / 16_000 - 2) < 0.1)
     }
 
+    /// AirPods demoram para entregar o 1º buffer: antes de `firstBufferTimeout` o vigia não pode religar.
+    @Test func watchdogWaitsLongerBeforeFirstBuffer() async throws {
+        let recorder = makeRecorder()
+        var connections = 0
+        recorder.connectInput = { _ in connections += 1 }
+        recorder.disconnectInput = {}
+        recorder.engineIsRunning = { true }
+        recorder.stallTimeout = 0.05
+        recorder.firstBufferTimeout = 0.5
+        try recorder.start(deviceUID: nil)
+        try await Task.sleep(for: .milliseconds(250)) // já passou de stallTimeout, ainda não de firstBufferTimeout
+        #expect(connections == 1)
+        for _ in 0..<150 where connections < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(connections == 2)
+        if let result = recorder.stop() { try? FileManager.default.removeItem(at: result.url) }
+    }
+
     /// Se um microfone específico desconectar no meio do ditado, cai para o padrão do sistema em vez de encerrar.
     @Test func fallsBackToSystemDefaultWhenSelectedMicFails() async throws {
         let recorder = makeRecorder()

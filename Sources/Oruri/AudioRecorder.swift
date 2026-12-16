@@ -57,6 +57,9 @@ final class AudioRecorder {
     var reconnectDelay: TimeInterval = 0.5
     /// Sem nenhum buffer por este tempo enquanto grava, religa o motor (no macOS o tap pode parar mesmo com `isRunning == true`).
     var stallTimeout: TimeInterval = 2.0
+    /// Antes do 1º buffer espera mais: AirPods (Bluetooth HFP) levam 2–3 s para entregar áudio, e religar reinicia a negociação.
+    var firstBufferTimeout: TimeInterval = 5.0
+    lazy var engineIsRunning: () -> Bool = { [unowned self] in engine.isRunning }
     private static let reconnectAttempts = 4
 
     init() {
@@ -255,10 +258,14 @@ final class AudioRecorder {
         let last = lastBufferAt
         lock.unlock()
         // Só dispara se o áudio já estava chegando (e travou) ou se o motor real está ligado sem entregar buffers.
-        guard last != nil || engine.isRunning else { return }
+        guard last != nil || engineIsRunning() else { return }
         guard let reference = last ?? connectedAt else { return }
         let elapsed = Date().timeIntervalSince(reference)
-        guard elapsed >= stallTimeout else { return }
+        let limit = last == nil ? max(stallTimeout, firstBufferTimeout) : stallTimeout
+        guard elapsed >= limit else { return }
+        if last == nil {
+            Self.log.warning("no first audio buffer after \(elapsed, format: .fixed(precision: 2))s (limit \(limit, format: .fixed(precision: 2))s); reconnecting")
+        }
         Self.log.warning("audio input stalled for \(elapsed, format: .fixed(precision: 2))s; reconnecting")
         handleRouteChange()
     }
