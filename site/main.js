@@ -38,6 +38,8 @@
     for (const b of segBtns) b.setAttribute("aria-pressed", String(b.dataset.shot === mode));
     $(".s-light").classList.toggle("on", mode === "light");
     $(".s-dark").classList.toggle("on", mode === "dark");
+    $(".s-light").setAttribute("aria-hidden", String(mode !== "light"));
+    $(".s-dark").setAttribute("aria-hidden", String(mode !== "dark"));
   };
   for (const b of segBtns) b.addEventListener("click", () => showShot(b.dataset.shot));
   if (matchMedia("(prefers-color-scheme: dark)").matches) showShot("dark");
@@ -118,6 +120,11 @@
 
   // ---------- seção presa: abas pulam para o passo ----------
   const track = $("[data-track]"), tabs = $$("[data-tab]"), fixes = $$("[data-fix]");
+  const selectFix = (idx) => {
+    fixIdx = idx;
+    tabs.forEach((tab, i) => { tab.setAttribute("aria-selected", String(i === idx)); tab.tabIndex = i === idx ? 0 : -1; });
+    fixes.forEach((f, i) => { f.classList.toggle("on", i === idx); f.setAttribute("aria-hidden", String(i !== idx)); });
+  };
   tabs.forEach((tab, i) => {
     tab.id = `tab-${i}`;
     tab.setAttribute("aria-controls", `fix-${i}`);
@@ -127,6 +134,7 @@
     fixes[i].setAttribute("aria-labelledby", `tab-${i}`);
     if (i) fixes[i].setAttribute("aria-hidden", "true");
     tab.addEventListener("click", () => {
+      selectFix(i); // já marca a aba agora; o laço confirma depois da rolagem suave
       const room = track.offsetHeight - innerHeight;
       scrollTo({ top: track.getBoundingClientRect().top + scrollY + ((i + 0.15) / tabs.length) * room, behavior: "smooth" });
     });
@@ -227,15 +235,11 @@
 
     // 4) seção presa: o scroll escolhe o exemplo
     const room = M.track.h - vh;
-    if (moved && y > M.track.y - vh && y < M.track.y + M.track.h) {
+    if (moved) { // sem checar a faixa: quem salta para depois (ou antes) da seção também zera/completa as abas
       const pr = clamp((y - M.track.y) / Math.max(1, room), 0, 0.9999) * tabs.length;
       const idx = Math.floor(pr), part = pr - idx;
       tabs.forEach((tab, i) => tab.style.setProperty("--part", i < idx ? "1" : i === idx ? part.toFixed(3) : "0"));
-      if (idx !== fixIdx) {
-        fixIdx = idx;
-        tabs.forEach((tab, i) => { tab.setAttribute("aria-selected", String(i === idx)); tab.tabIndex = i === idx ? 0 : -1; });
-        fixes.forEach((f, i) => { f.classList.toggle("on", i === idx); f.setAttribute("aria-hidden", String(i !== idx)); });
-      }
+      if (idx !== fixIdx) selectFix(idx);
     }
 
     // 5) demonstração em fases, só enquanto está na tela
