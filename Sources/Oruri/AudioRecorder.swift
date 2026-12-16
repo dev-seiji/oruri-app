@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreAudio
+import os
 
 /// Grava o microfone em WAV mono 16 kHz (formato aceito por todos os motores de transcrição).
 final class AudioRecorder {
@@ -13,21 +14,32 @@ final class AudioRecorder {
         }
     }
 
+    private static let log = Logger(subsystem: "com.seiji.oruri", category: "audio")
+
     private(set) var engine = AVAudioEngine()
     private var file: AVAudioFile?
     private var converter: AVAudioConverter?
     private(set) var url: URL?
     private var startedAt: Date?
+    private var connectedAt: Date?
     private var deviceUID: String?
     private var configObserver: NSObjectProtocol?
+    private var defaultDeviceListener: AudioObjectPropertyListenerBlock?
+    private var lastDefaultDeviceID: AudioDeviceID = 0
     /// Muda a cada gravação e a cada religação: uma tentativa agendada por uma anterior não faz mais nada.
     private var connection = 0
     /// Trocas de microfone nesta gravação. Um aparelho que cai sem parar não pode religar para sempre.
     private var changes = 0
     private static let maxChanges = 10
-    /// Protege `file`/`converter`, usados pela thread de áudio: ao parar, o arquivo só fecha depois da última escrita,
-    /// e o cabeçalho WAV fica completo antes de alguém ler (antes, às vezes ficava dizendo "0 s de áudio").
+    private var reconnecting = false
+    private var watchdog: DispatchSourceTimer?
+    /// Protege `file`/`converter`/`connecting`/`lastBufferAt`, usados pela thread de áudio e pelo observer:
+    /// ao parar, o arquivo só fecha depois da última escrita e o cabeçalho WAV fica completo.
     private let lock = NSLock()
+    /// Verdadeiro enquanto `connectInput` está montando o motor, para ignorar avisos causados pelo próprio `setInputDevice`.
+    private var connecting = false
+    /// Último instante em que o microfone entregou áudio (detecta travamento silencioso do tap).
+    private var lastBufferAt: Date?
 
     /// Chamado (fora da main thread) com o nível RMS normalizado 0…1.
     var onLevel: ((Float) -> Void)?
@@ -40,58 +52,118 @@ final class AudioRecorder {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
     }
+    /// Onde salvar o WAV. Os testes apontam para a pasta temporária para não mexer nas gravações do usuário.
+    var recordingsDirectory: URL = Store.recordingsDirectory
     var reconnectDelay: TimeInterval = 0.5
+    /// Sem nenhum buffer por este tempo enquanto grava, religa o motor (no macOS o tap pode parar mesmo com `isRunning == true`).
+    var stallTimeout: TimeInterval = 2.0
     private static let reconnectAttempts = 4
 
     init() {
-        // O macOS para o motor quando o microfone muda (AirPods entrando ou saindo, outra entrada padrão…).
+        // O macOS avisa quando o microfone/formato muda (AirPods A2DP↔HFP, outro dispositivo padrão…).
         // Sem `queue`: trocar o motor dentro do próprio aviso pode travar, por isso o salto para a main.
+        // Não exige `!engine.isRunning`: no macOS o tap frequentemente morre enquanto `isRunning` continua true.
         configObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
                                                                 object: nil, queue: nil) { [weak self] note in
+            guard let self else { return }
+            self.lock.lock()
+            let ignoring = self.connecting
+            self.lock.unlock()
+            guard !ignoring else { return }
             let changed = note.object as AnyObject
             DispatchQueue.main.async {
-                guard let self, changed === self.engine, self.file != nil, !self.engine.isRunning else { return }
-                self.changes += 1
-                guard self.changes <= Self.maxChanges else { self.onInterrupted?(); return }
-                self.reconnect(attempt: 1)
+                guard changed === self.engine, self.file != nil else { return }
+                Self.log.notice("AVAudioEngineConfigurationChange (isRunning=\(self.engine.isRunning))")
+                self.handleRouteChange()
             }
+        }
+        // Quando está em "System Default", a troca do microfone padrão nem sempre dispara AVAudioEngineConfigurationChange.
+        var defaultInputAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            guard let self else { return }
+            let currentDefault = Self.defaultInputDeviceID()
+            DispatchQueue.main.async {
+                guard self.file != nil, self.deviceUID == nil, !self.reconnecting,
+                      currentDefault != 0, currentDefault != self.lastDefaultDeviceID else { return }
+                Self.log.notice("default input device changed: \(self.lastDefaultDeviceID) -> \(currentDefault)")
+                self.handleRouteChange()
+            }
+        }
+        if AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultInputAddress, nil, listener) == noErr {
+            defaultDeviceListener = listener
         }
     }
 
     deinit {
+        watchdog?.cancel()
         if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
+        if let defaultDeviceListener {
+            var defaultInputAddress = AudioObjectPropertyAddress(
+                mSelector: kAudioHardwarePropertyDefaultInputDevice,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultInputAddress, nil, defaultDeviceListener)
+        }
     }
 
     static let targetFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000,
                                             channels: 1, interleaved: true)!
 
     func start(deviceUID: String?) throws {
-        let url = Store.recordingsDirectory.appendingPathComponent("\(UUID().uuidString).wav")
+        let url = recordingsDirectory.appendingPathComponent("\(UUID().uuidString).wav")
+        let newFile: AVAudioFile
         do {
-            file = try AVAudioFile(forWriting: url, settings: Self.targetFormat.settings,
-                                   commonFormat: .pcmFormatInt16, interleaved: true)
+            newFile = try AVAudioFile(forWriting: url, settings: Self.targetFormat.settings,
+                                      commonFormat: .pcmFormatInt16, interleaved: true)
         } catch {
             throw RecorderError.cannotCreateFile(error)
         }
+        // Motor novo a cada gravação: evita reaproveitar dispositivo/formato velho depois de trocas em repouso.
+        engine = AVAudioEngine()
+        lock.lock()
+        file = newFile
+        converter = nil
+        lastBufferAt = nil
+        connecting = true
+        lock.unlock()
         self.url = url
         self.deviceUID = deviceUID
         connection += 1
         changes = 0
+        reconnecting = false
+        lastDefaultDeviceID = Self.defaultInputDeviceID()
         do {
             try connectInput(deviceUID)
         } catch {
+            lock.lock()
+            connecting = false
             file = nil
+            converter = nil
+            lock.unlock()
             self.url = nil
             try? FileManager.default.removeItem(at: url)
             throw error
         }
-        startedAt = Date()
+        lock.lock()
+        connecting = false
+        lock.unlock()
+        let now = Date()
+        startedAt = now
+        connectedAt = now
+        startWatchdog()
     }
 
     private func connectMicrophone(_ deviceUID: String?) throws {
-        // Se o microfone escolhido sumiu, fica no padrão do sistema.
+        // Se o microfone escolhido sumiu ou recusou a seleção, fica no padrão do sistema.
         if let deviceUID, let deviceID = Self.deviceID(forUID: deviceUID) {
-            Self.setInputDevice(deviceID, on: engine)
+            if !Self.setInputDevice(deviceID, on: engine) {
+                engine = AVAudioEngine()
+            }
         }
         let input = engine.inputNode
         let inputFormat = input.outputFormat(forBus: 0)
@@ -104,21 +176,56 @@ final class AudioRecorder {
         try engine.start()
     }
 
-    /// Religa o microfone continuando no mesmo arquivo. Um microfone novo às vezes demora a ficar pronto,
-    /// então tenta algumas vezes antes de desistir.
+    private func handleRouteChange() {
+        guard file != nil else { return }
+        changes += 1
+        guard changes <= Self.maxChanges else {
+            Self.log.error("too many microphone changes (\(self.changes)); stopping early")
+            stopWatchdog()
+            onInterrupted?()
+            return
+        }
+        reconnect(attempt: 1)
+    }
+
+    /// Religa o microfone continuando no mesmo arquivo. Um microfone novo (ex.: AirPods HFP)
+    /// às vezes demora 2–3 s para ficar pronto, então tenta com pausas crescentes e cai no padrão se o escolhido sumir.
     private func reconnect(attempt: Int) {
         connection += 1
         let current = connection
+        reconnecting = true
         disconnectInput()
         engine = AVAudioEngine()
         lock.lock()
         converter = nil // o do microfone anterior guarda restos do áudio dele
+        lastBufferAt = nil
+        connecting = true
         lock.unlock()
+        onLevel?(0)
+        // Se um microfone específico já falhou 2 vezes (ex.: desconectou), tenta o padrão do sistema.
+        let targetUID = attempt >= 3 ? nil : deviceUID
+        lastDefaultDeviceID = Self.defaultInputDeviceID()
         do {
-            try connectInput(deviceUID)
+            try connectInput(targetUID)
+            lock.lock()
+            connecting = false
+            lock.unlock()
+            reconnecting = false
+            connectedAt = Date()
+            Self.log.notice("reconnected microphone on attempt \(attempt)")
         } catch {
-            guard attempt < Self.reconnectAttempts else { onInterrupted?(); return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + reconnectDelay) { [weak self] in
+            lock.lock()
+            connecting = false
+            lock.unlock()
+            Self.log.warning("reconnect attempt \(attempt) failed: \(error.localizedDescription, privacy: .public)")
+            guard attempt < Self.reconnectAttempts else {
+                reconnecting = false
+                stopWatchdog()
+                onInterrupted?()
+                return
+            }
+            let delay = reconnectDelay * Double(attempt)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 // Se a pessoa já parou, ou outra religação passou na frente, não há o que fazer.
                 guard let self, self.file != nil, self.connection == current else { return }
                 self.reconnect(attempt: attempt + 1)
@@ -126,15 +233,49 @@ final class AudioRecorder {
         }
     }
 
+    private func startWatchdog() {
+        stopWatchdog()
+        guard stallTimeout > 0 else { return }
+        let interval = max(0.02, min(0.5, stallTimeout / 2))
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + interval, repeating: interval)
+        timer.setEventHandler { [weak self] in self?.checkStall() }
+        watchdog = timer
+        timer.resume()
+    }
+
+    private func stopWatchdog() {
+        watchdog?.cancel()
+        watchdog = nil
+    }
+
+    private func checkStall() {
+        guard file != nil, !reconnecting else { return }
+        lock.lock()
+        let last = lastBufferAt
+        lock.unlock()
+        // Só dispara se o áudio já estava chegando (e travou) ou se o motor real está ligado sem entregar buffers.
+        guard last != nil || engine.isRunning else { return }
+        guard let reference = last ?? connectedAt else { return }
+        let elapsed = Date().timeIntervalSince(reference)
+        guard elapsed >= stallTimeout else { return }
+        Self.log.warning("audio input stalled for \(elapsed, format: .fixed(precision: 2))s; reconnecting")
+        handleRouteChange()
+    }
+
     /// Para a gravação e devolve o arquivo e a duração.
     func stop() -> (url: URL, duration: TimeInterval)? {
         guard file != nil else { return nil }
+        stopWatchdog()
+        reconnecting = false
+        connection += 1
         disconnectInput()
         lock.lock()
         file = nil // fecha o arquivo (e grava o tamanho no cabeçalho)
         converter = nil
+        lastBufferAt = nil
         lock.unlock()
-        defer { url = nil; startedAt = nil }
+        defer { url = nil; startedAt = nil; connectedAt = nil }
         guard let url, let startedAt else { return nil }
         return (url, Date().timeIntervalSince(startedAt))
     }
@@ -157,6 +298,7 @@ final class AudioRecorder {
         lock.lock()
         defer { lock.unlock() }
         guard let file else { return }
+        lastBufferAt = Date()
         // O formato muda junto com o microfone (48 kHz no do Mac, 24 kHz nos AirPods…).
         if converter?.inputFormat != buffer.format {
             converter = AVAudioConverter(from: buffer.format, to: Self.targetFormat)
@@ -205,10 +347,26 @@ final class AudioRecorder {
         return status == noErr && deviceID != 0 ? deviceID : nil
     }
 
-    private static func setInputDevice(_ id: AudioDeviceID, on engine: AVAudioEngine) {
-        guard let unit = engine.inputNode.audioUnit else { return }
+    private static func defaultInputDeviceID() -> AudioDeviceID {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var deviceID = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address,
+                                                0, nil, &size, &deviceID)
+        return status == noErr ? deviceID : 0
+    }
+
+    @discardableResult
+    private static func setInputDevice(_ id: AudioDeviceID, on engine: AVAudioEngine) -> Bool {
+        guard let unit = engine.inputNode.audioUnit else { return false }
         var device = id
-        AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
-                             &device, UInt32(MemoryLayout<AudioDeviceID>.size))
+        let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                                          &device, UInt32(MemoryLayout<AudioDeviceID>.size))
+        if status != noErr {
+            log.warning("setInputDevice(\(id)) failed with OSStatus \(status)")
+        }
+        return status == noErr
     }
 }

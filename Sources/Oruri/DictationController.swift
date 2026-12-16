@@ -15,6 +15,8 @@ final class DictationController {
     private var processingFiles = false
     /// Pede a permissão de Acessibilidade ao sistema no máximo uma vez por sessão.
     private var askedForAccessibility = false
+    /// Verdadeiro quando a gravação atual parou por interrupção do microfone (evita sobrescrever o aviso no HUD).
+    private var interruptedRecording = false
 
     /// Acima disso a gravação é considerada "longa" (vai só para a área de transferência).
     private static let longRecordingSeconds: TimeInterval = 5 * 60
@@ -29,6 +31,7 @@ final class DictationController {
         recorder.onInterrupted = { [weak self] in
             guard let self else { return }
             // Transcreve o que já foi gravado e avisa (a bolha mostra o aviso quando a transcrição termina).
+            self.interruptedRecording = true
             self.stop()
             self.state.showHUD(T("Microphone changed · recording stopped early"), seconds: 15)
         }
@@ -87,6 +90,7 @@ final class DictationController {
         }
         if s.playSound { SystemIntegration.playStartSound() }
         // Ícone do app em que o texto vai entrar, mostrado na bolha.
+        interruptedRecording = false
         state.dictationAppIcon = NSWorkspace.shared.frontmostApplication?.icon
         state.phase = .recording
         // A pausa da música roda em segundo plano; se a gravação já acabou quando ela termina, retoma na hora.
@@ -122,9 +126,11 @@ final class DictationController {
         }
         state.phase = .transcribing
         let target = Delivery.frontmostBundleID
+        let wasInterrupted = interruptedRecording
+        interruptedRecording = false
         Task {
             await process(audioURL: result.url, duration: result.duration, source: .dictation,
-                          fileName: nil, targetBundleID: target)
+                          fileName: nil, targetBundleID: target, preserveHUD: wasInterrupted)
             state.phase = .idle
         }
     }
@@ -189,7 +195,7 @@ final class DictationController {
     // MARK: Pipeline
 
     private func process(audioURL: URL, duration: TimeInterval, source: Recording.Source, fileName: String?,
-                         targetBundleID: String?, date: Date = .now) async {
+                         targetBundleID: String?, date: Date = .now, preserveHUD: Bool = false) async {
         let s = state.settings
         var recording = Recording(date: date, text: "", duration: duration, status: .processing, source: source,
                                   fileName: fileName, audioFile: audioURL.lastPathComponent)
@@ -220,13 +226,15 @@ final class DictationController {
             if source == .dictation {
                 let outcome = Delivery.deliver(text, settings: s, longRecording: duration > Self.longRecordingSeconds)
                 if outcome == .copiedOnly {
-                    if Delivery.isAccessibilityTrusted {
-                        state.showHUD(T("Copied · ⌘V"))
-                    } else {
-                        state.showHUD(T("Copied · ⌘V · Allow Accessibility to paste"), seconds: 6)
-                        if !askedForAccessibility {
-                            askedForAccessibility = true
-                            Delivery.requestAccessibility()
+                    if !preserveHUD {
+                        if Delivery.isAccessibilityTrusted {
+                            state.showHUD(T("Copied · ⌘V"))
+                        } else {
+                            state.showHUD(T("Copied · ⌘V · Allow Accessibility to paste"), seconds: 6)
+                            if !askedForAccessibility {
+                                askedForAccessibility = true
+                                Delivery.requestAccessibility()
+                            }
                         }
                     }
                     state.showToast(T("Copied — press ⌘V to paste"))

@@ -40,6 +40,13 @@ final class HotkeyMonitor {
     private var locked = false
     /// Uma tecla pressionada junto com o gatilho (ex.: fn+F5) cancela o gesto.
     private var otherKeyDuringPress = false
+    private var pendingRelease: DispatchWorkItem?
+    private var pendingTapCancel: DispatchWorkItem?
+
+    /// Pequena tolerância para quedas momentâneas da flag (ex.: tecla Fn/Globe no macOS) durante "segurar para falar".
+    var releaseDebounce: TimeInterval = 0.06
+    /// Relógio injetável para testes determinísticos.
+    var now: () -> Date = Date.init
 
     private static let tapThreshold: TimeInterval = 0.3   // abaixo disso é um "toque", não "segurar"
     private static let doubleTapWindow: TimeInterval = 0.45
@@ -60,19 +67,26 @@ final class HotkeyMonitor {
     func stop() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors.removeAll()
+        pendingRelease?.cancel()
+        pendingRelease = nil
+        pendingTapCancel?.cancel()
+        pendingTapCancel = nil
+        activeModifierCombo = nil
+        activeComboKey = nil
+        pressedAt = nil
     }
 
     private var triggerKeyCodes: Set<UInt16> {
         triggers.reduce(into: Set<UInt16>()) { $0.formUnion(Self.keyCodesByName[$1] ?? []) }
     }
 
-    private func isDown(_ event: NSEvent) -> Bool {
-        switch event.keyCode {
-        case 63: event.modifierFlags.contains(.function)
-        case 54, 55: event.modifierFlags.contains(.command)
-        case 58, 61: event.modifierFlags.contains(.option)
-        case 59, 62: event.modifierFlags.contains(.control)
-        case 56, 60: event.modifierFlags.contains(.shift)
+    private func isDown(keyCode: UInt16, modifierFlags: NSEvent.ModifierFlags) -> Bool {
+        switch keyCode {
+        case 63: modifierFlags.contains(.function)
+        case 54, 55: modifierFlags.contains(.command)
+        case 58, 61: modifierFlags.contains(.option)
+        case 59, 62: modifierFlags.contains(.control)
+        case 56, 60: modifierFlags.contains(.shift)
         default: false
         }
     }
@@ -80,69 +94,93 @@ final class HotkeyMonitor {
     /// Atalhos compostos salvos em `triggers` ("combo|…").
     private var combos: [ComboShortcut] { triggers.compactMap(ComboShortcut.init(encoded:)) }
     /// Atalho composto em andamento: só modificadoras, ou o keyCode da tecla segurada.
-    private var activeModifierCombo = false
+    private var activeModifierCombo: ComboShortcut?
     private var activeComboKey: UInt16?
     /// Último toque no Caps Lock (para aceitar "Caps Lock e depois Shift").
     private var lastCapsAt: Date?
 
     private func toggleFromCaps() {
         lastCapsAt = nil
+        pendingTapCancel?.cancel()
+        pendingTapCancel = nil
         if isRecording() { onStop() } else { onStart() }
     }
 
     private func handleFlags(_ event: NSEvent) {
-        let flags = event.modifierFlags.intersection(ComboShortcut.relevantFlags)
+        handleFlags(keyCode: event.keyCode, modifierFlags: event.modifierFlags)
+    }
+
+    func handleFlags(keyCode: UInt16, modifierFlags: NSEvent.ModifierFlags) {
+        let flags = modifierFlags.intersection(ComboShortcut.relevantFlags)
         // Caps Lock (sozinho ou com modificadoras, em qualquer ordem): cada toque liga ou desliga a gravação.
         let capsCombos = combos.filter { $0.keyCode == ComboShortcut.capsLockKeyCode }
-        if event.keyCode == ComboShortcut.capsLockKeyCode {
-            lastCapsAt = Date()
+        if keyCode == ComboShortcut.capsLockKeyCode {
+            lastCapsAt = now()
             if capsCombos.contains(where: { $0.modifiers == flags }) { toggleFromCaps() }
             return
         }
-        if let last = lastCapsAt, Date().timeIntervalSince(last) < 1.0,
+        if let last = lastCapsAt, now().timeIntervalSince(last) < 1.0,
            capsCombos.contains(where: { $0.modifiers == flags && !flags.isEmpty }) {
             toggleFromCaps()
             return
         }
-        // Atalho composto só de modificadoras (ex.: ⌃⇧): começa quando todas estão juntas, termina ao soltar uma.
-        if let combo = combos.first(where: { $0.keyCode == nil }) {
-            if !activeModifierCombo && flags == combo.modifiers {
-                activeModifierCombo = true
-                pressed()
-                return
-            } else if activeModifierCombo && flags != combo.modifiers {
-                activeModifierCombo = false
-                released()
-                return
+        // Atalho composto só de modificadoras (ex.: ⌃⇧): começa quando todas estão juntas, só termina ao soltar uma delas
+        // (uma modificadora extra durante o gesto não derruba a gravação).
+        if let active = activeModifierCombo {
+            if !flags.isSuperset(of: active.modifiers) {
+                activeModifierCombo = nil
+                scheduleModifierRelease()
+            } else {
+                pendingRelease?.cancel()
+                pendingRelease = nil
             }
+            return
         }
-        guard triggerKeyCodes.contains(event.keyCode) else { return }
-        if isDown(event) { pressed() } else { released() }
+        if let combo = combos.first(where: { $0.keyCode == nil && flags == $0.modifiers }) {
+            activeModifierCombo = combo
+            pressed()
+            return
+        }
+        guard triggerKeyCodes.contains(keyCode) else { return }
+        if isDown(keyCode: keyCode, modifierFlags: modifierFlags) { pressed() } else { scheduleModifierRelease() }
     }
 
     /// Esc cancela; qualquer outra tecla durante o gesto o invalida. Devolve true se consumiu a tecla.
     @discardableResult
     private func handleKey(_ event: NSEvent) -> Bool {
+        handleKey(type: event.type, keyCode: event.keyCode, modifierFlags: event.modifierFlags, isARepeat: event.isARepeat)
+    }
+
+    @discardableResult
+    func handleKey(type: NSEvent.EventType, keyCode: UInt16, modifierFlags: NSEvent.ModifierFlags, isARepeat: Bool) -> Bool {
         // Atalho composto com tecla (ex.: ⌃⇧D): apertar começa, soltar a tecla termina.
-        if event.type == .keyUp {
-            if event.keyCode == activeComboKey {
+        if type == .keyUp {
+            if keyCode == activeComboKey {
                 activeComboKey = nil
                 released()
                 return true
             }
             return false
         }
-        let flags = event.modifierFlags.intersection(ComboShortcut.relevantFlags)
-        if combos.contains(where: { $0.keyCode == event.keyCode && $0.modifiers == flags }) {
-            if !event.isARepeat {
-                activeComboKey = event.keyCode
+        // Auto-repeat da própria tecla segurada num combo (mesmo se a pessoa relaxar uma modificadora no meio).
+        if keyCode == activeComboKey, isARepeat { return true }
+        let flags = modifierFlags.intersection(ComboShortcut.relevantFlags)
+        if combos.contains(where: { $0.keyCode == keyCode && $0.modifiers == flags }) {
+            if !isARepeat {
+                activeComboKey = keyCode
                 pressed()
             }
             return true
         }
-        if event.keyCode == 53, isRecording() { // Esc
+        if keyCode == 53, isRecording() { // Esc
+            pendingRelease?.cancel()
+            pendingRelease = nil
+            pendingTapCancel?.cancel()
+            pendingTapCancel = nil
             locked = false
             pressedAt = nil
+            activeModifierCombo = nil
+            activeComboKey = nil
             onCancel()
             return true
         }
@@ -150,9 +188,35 @@ final class HotkeyMonitor {
         return false
     }
 
+    /// Durante "segurar para falar" (≥ tapThreshold), espera uma fração de segundo antes de encerrar:
+    /// se a tecla voltar logo em seguida (queda momentânea do Fn no macOS), a gravação segue sem cortar.
+    private func scheduleModifierRelease() {
+        guard let pressedAt else { return }
+        let held = now().timeIntervalSince(pressedAt)
+        if held < Self.tapThreshold || releaseDebounce <= 0 {
+            released()
+            return
+        }
+        pendingRelease?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingRelease = nil
+            self.released()
+        }
+        pendingRelease = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + releaseDebounce, execute: item)
+    }
+
     private func pressed() {
+        pendingRelease?.cancel()
+        pendingRelease = nil
+        pendingTapCancel?.cancel()
+        pendingTapCancel = nil
+        // Evento duplicado enquanto a tecla já está pressionada não pode sobrescrever `pressedAt`
+        // (senão soltar logo depois pareceria um toque curto e cancelaria o ditado).
+        guard pressedAt == nil else { return }
         otherKeyDuringPress = false
-        pressedAt = Date()
+        pressedAt = now()
         // A gravação mãos-livres pode ter parado sozinha (microfone caiu): este toque já começa outra.
         if !isRecording() { locked = false }
         if locked {
@@ -166,9 +230,11 @@ final class HotkeyMonitor {
     }
 
     private func released() {
+        pendingRelease?.cancel()
+        pendingRelease = nil
         guard let pressedAt else { return }
         self.pressedAt = nil
-        let held = Date().timeIntervalSince(pressedAt)
+        let held = now().timeIntervalSince(pressedAt)
 
         if otherKeyDuringPress {
             // Era um atalho do sistema (fn+tecla), não ditado.
@@ -177,20 +243,25 @@ final class HotkeyMonitor {
         }
 
         if held < Self.tapThreshold {
-            if handsFree, let last = lastTapAt, Date().timeIntervalSince(last) < Self.doubleTapWindow {
+            if handsFree, let last = lastTapAt, now().timeIntervalSince(last) < Self.doubleTapWindow {
                 // Segundo toque: trava a gravação ligada.
                 lastTapAt = nil
                 locked = true
                 if !isRecording() { onStart() }
                 return
             }
-            lastTapAt = Date()
+            lastTapAt = now()
             // Toque curto e solto: descarta (provavelmente foi sem querer), a menos que vire duplo toque.
             if holdToRecord && isRecording() {
-                DispatchQueue.main.asyncAfter(deadline: .now() + Self.doubleTapWindow) { [weak self] in
-                    guard let self, !self.locked, self.pressedAt == nil, self.isRecording() else { return }
+                pendingTapCancel?.cancel()
+                let item = DispatchWorkItem { [weak self] in
+                    guard let self else { return }
+                    self.pendingTapCancel = nil
+                    guard !self.locked, self.pressedAt == nil, self.isRecording() else { return }
                     self.onCancel()
                 }
+                pendingTapCancel = item
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.doubleTapWindow, execute: item)
             }
             return
         }

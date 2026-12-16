@@ -1,6 +1,7 @@
 import Foundation
 import Speech
 import AVFoundation
+import os
 
 /// Motores de transcrição disponíveis.
 enum TranscriptionProvider: String, CaseIterable, Identifiable {
@@ -224,10 +225,16 @@ enum Transcriber {
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         let text = json?["text"] as? String ?? ""
         let segments = (json?["segments"] as? [[String: Any]] ?? []).map {
-            Hallucination.Segment(noSpeech: ($0["no_speech_prob"] as? NSNumber)?.doubleValue ?? 0,
-                                  confidence: ($0["avg_logprob"] as? NSNumber)?.doubleValue ?? 0)
+            Hallucination.Segment(
+                text: $0["text"] as? String ?? "",
+                noSpeech: ($0["no_speech_prob"] as? NSNumber)?.doubleValue ?? 0,
+                confidence: ($0["avg_logprob"] as? NSNumber)?.doubleValue,
+                start: ($0["start"] as? NSNumber)?.doubleValue,
+                end: ($0["end"] as? NSNumber)?.doubleValue,
+                compressionRatio: ($0["compression_ratio"] as? NSNumber)?.doubleValue
+            )
         }
-        return Hallucination.isLikely(text, segments: segments) ? "" : text
+        return Hallucination.filter(text: text, segments: segments, audioURL: request.audioURL)
     }
 
     /// A Groq recusa arquivos acima de 25 MB (WAV ≈ 12 min). Acima disso, manda em AAC mono de 32 kbps (≈ 100 min em 24 MB).
@@ -348,28 +355,52 @@ private final class SpeechCollector: NSObject, SFSpeechRecognitionTaskDelegate {
     }
 }
 
-/// Detecta áudio sem fala: nenhum trecho de 0,25 s passa de um nível mínimo de energia.
 /// O Whisper "ouve" frases prontas no silêncio ou no ruído ("E aí", "Obrigado.", "Legendas pela comunidade Amara.org"…).
 /// Medido em 23 out 2026 com a Groq (whisper-large-v3): chiado, cliques de teclado, zumbido e respiração viraram todos
-/// "E aí". A chance de "não haver fala" (no_speech_prob) não separa (o zumbido veio com 0,000), mas a confiança média
-/// do texto (avg_logprob) separa bem: ruído ficou entre −0,72 e −1,15; fala de verdade entre −0,04 e −0,41.
+/// "E aí". A chance de "não haver fala" (no_speech_prob) não separa sozinha (o zumbido veio com 0,000), mas combinada
+/// com a confiança média do texto (avg_logprob), a avaliação por trecho e o nível de voz no intervalo de áudio, separa
+/// bem o ruído do "E aí" falado de verdade (confiança ~ −0,41, no_speech_prob ~ 0,09).
 enum Hallucination {
+    private static let log = Logger(subsystem: "com.seiji.oruri", category: "transcription")
+
     struct Segment {
+        var text: String
         var noSpeech: Double
-        /// avg_logprob do Whisper: perto de 0 é confiante; bem negativo é chute.
-        var confidence: Double
+        /// avg_logprob do Whisper: perto de 0 é confiante; bem negativo é chute. Nil quando omitido pelo servidor.
+        var confidence: Double?
+        var start: Double?
+        var end: Double?
+        var compressionRatio: Double?
+
+        init(text: String = "", noSpeech: Double, confidence: Double?,
+             start: Double? = nil, end: Double? = nil, compressionRatio: Double? = nil) {
+            self.text = text
+            self.noSpeech = noSpeech
+            self.confidence = confidence
+            self.start = start
+            self.end = end
+            self.compressionRatio = compressionRatio
+        }
     }
 
     static let phrases: Set<String> = [
-        "eai", "obrigado", "obrigada", "tchau", "valeu", "legendaspelacomunidadeamara.org",
+        "eai", "obrigado", "obrigada", "tchau", "valeu", "legendaspelacomunidadeamaraorg",
         "thankyou", "thanksforwatching", "you", "bye", "gracias", "ご視聴ありがとうございました",
     ]
 
-    /// Minúsculas, sem acento, sem pontuação nas pontas e sem espaços ("Eaí." e "E aí!" viram "eai").
+    /// Minúsculas, sem acento, sem pontuação e sem espaços ("E, aí!" e "Eaí.\n" viram "eai").
     static func normalized(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-            .trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-            .replacingOccurrences(of: " ", with: "")
+        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        let ignored = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+        return String(folded.unicodeScalars.filter { !ignored.contains($0) })
+    }
+
+    /// Uma frase pronta conhecida, ou apenas repetições dela num mesmo trecho ("E aí. E aí.").
+    static func isPhrase(_ text: String) -> Bool {
+        let cleaned = normalized(text)
+        if phrases.contains(cleaned) { return true }
+        let parts = text.split { ".!?\n".contains($0) }.map { normalized(String($0)) }.filter { !$0.isEmpty }
+        return parts.count > 1 && parts.allSatisfy(phrases.contains)
     }
 
     /// `segments`: um por trecho (vazio quando o motor não informa, e aí só texto vazio é descartado).
@@ -378,43 +409,172 @@ enum Hallucination {
         if cleaned.isEmpty { return true }
         guard !segments.isEmpty else { return false }
         let noSpeech = segments.map(\.noSpeech).reduce(0, +) / Double(segments.count)
-        let confidence = segments.map(\.confidence).reduce(0, +) / Double(segments.count)
-        // Frase pronta dita sem confiança: é ruído. O corte fica entre o "E aí" falado de verdade (−0,41)
-        // e o ruído mais "confiante" medido (−0,72).
-        if phrases.contains(cleaned) && confidence < -0.55 { return true }
+        let confidences = segments.compactMap(\.confidence)
+        let confidence: Double? = confidences.isEmpty ? nil : confidences.reduce(0, +) / Double(confidences.count)
+        let maxCompression = segments.compactMap(\.compressionRatio).max()
+
+        // Frase pronta dita sem confiança ou com alta chance de não haver fala: é ruído.
+        // O corte fica entre o "E aí" falado de verdade (−0,41; no_speech 0,09) e o ruído (−0,72 ou no_speech alto no turbo).
+        if isPhrase(text), (confidence.map { $0 < -0.55 } ?? false) || noSpeech > 0.5 { return true }
+        // Loop repetitivo típico do Whisper.
+        if let maxCompression, maxCompression > 2.4 { return true }
+        // Quase certeza de silêncio mesmo quando o modelo turbo devolve confiança moderada.
+        if noSpeech > 0.85 { return true }
         // Regra clássica do Whisper: provável silêncio e texto sem confiança.
-        if noSpeech > 0.6 && confidence < -0.5 { return true }
+        if let confidence, noSpeech > 0.6 && confidence < -0.5 { return true }
         // Texto muito sem confiança, com algum sinal de silêncio.
-        return confidence < -1.0 && noSpeech > 0.3
+        if let confidence, confidence < -1.0 && noSpeech > 0.3 { return true }
+        return false
+    }
+
+    /// Filtra trecho a trecho: remove "E aí" inventado em margens de ruído sem apagar a fala real nem um "E aí" de verdade.
+    static func filter(text: String, segments: [Segment], audioURL: URL? = nil) -> String {
+        if normalized(text).isEmpty { return "" }
+        guard !segments.isEmpty else { return text }
+        guard segments.contains(where: { !normalized($0.text).isEmpty }) else {
+            return isLikely(text, segments: segments) ? "" : text
+        }
+
+        let audio = audioURL.flatMap(SilenceDetector.load)
+        var kept: [Segment] = []
+        for seg in segments {
+            if isLikely(seg.text, segments: [seg]) {
+                log.notice("dropped hallucination segment: noSpeech=\(seg.noSpeech, format: .fixed(precision: 2)) conf=\(seg.confidence ?? 0, format: .fixed(precision: 2)) phrase=\(isPhrase(seg.text))")
+                continue
+            }
+            if isPhrase(seg.text), let audio, let start = seg.start, let end = seg.end, end - start >= 0.25,
+               SilenceDetector.isSilent(audio, from: max(0, start - 0.25), to: end + 0.25) {
+                log.notice("dropped phrase segment with silent audio window: start=\(start, format: .fixed(precision: 2)) end=\(end, format: .fixed(precision: 2))")
+                continue
+            }
+            kept.append(seg)
+        }
+        if kept.count == segments.count { return text }
+        return kept.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 }
 
 enum SilenceDetector {
-    /// Silencioso quando nenhum trecho de 0,25 s passa do ruído de fundo. Medido em 17 out 2026: fala chega a
-    /// 0,03–0,12; ruído de gravações "vazias" fica em 0,015–0,017. Abaixo de 0,02 é sempre silêncio; entre
-    /// 0,02 e 0,03 só conta como fala se o trecho mais alto for bem acima do mais baixo (o ruído de fundo).
-    static func isSilent(_ url: URL) -> Bool {
-        // Arquivo vazio ou ilegível é tratado como silêncio: mandar isso para a nuvem só gera texto inventado.
+    struct AudioData {
+        var samples: [Float]
+        var sampleRate: Double
+    }
+
+    /// Carrega o áudio em memória já filtrado na faixa de voz (passa-alta de 220 Hz, 2ª ordem)
+    /// para descartar DC, zumbido de 50/60/120 Hz e ronco grave de ventilador/ar-condicionado.
+    static func load(_ url: URL) -> AudioData? {
         guard let file = try? AVAudioFile(forReading: url), file.length > 0,
               let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat,
                                             frameCapacity: AVAudioFrameCount(file.length)),
               (try? file.read(into: buffer)) != nil,
-              let samples = buffer.floatChannelData?[0] else { return true }
-        let total = Int(buffer.frameLength)
-        let window = max(1, Int(file.processingFormat.sampleRate * 0.25))
-        var levels: [Float] = []
-        var start = 0
-        while start < total {
-            let end = min(total, start + window)
+              let raw = buffer.floatChannelData?[0] else { return nil }
+        let count = Int(buffer.frameLength)
+        guard count > 0 else { return nil }
+        let rate = file.processingFormat.sampleRate
+        return AudioData(samples: highPass(raw, count: count, sampleRate: rate, cutoff: 220), sampleRate: rate)
+    }
+
+    /// Silencioso quando não há fala sustentada (≥ 150 ms) acima do ruído de fundo na faixa de voz.
+    /// Medido em 17 out 2026: fala chega a 0,03–0,12; ruído de gravações "vazias" fica em 0,015–0,017.
+    /// Também barra ruído estacionário mais alto (≥ 0,03, como ventilador/chiado constante): envelope plano
+    /// e taxa de cruzamento por zero alta (ruído de banda larga), preservando vogais/fala real ("E aí").
+    static func isSilent(_ url: URL) -> Bool {
+        // Arquivo vazio ou ilegível é tratado como silêncio: mandar isso para a nuvem só gera texto inventado.
+        guard let audio = load(url) else { return true }
+        return isSilent(audio)
+    }
+
+    /// Avalia apenas o recorte `[start, end]` (em segundos) do áudio já carregado.
+    static func isSilent(_ audio: AudioData, from start: Double, to end: Double) -> Bool {
+        let lo = max(0, min(audio.samples.count, Int((start * audio.sampleRate).rounded(.down))))
+        let hi = max(lo, min(audio.samples.count, Int((end * audio.sampleRate).rounded(.up))))
+        guard hi > lo else { return true }
+        return isSilent(samples: audio.samples[lo..<hi], sampleRate: audio.sampleRate)
+    }
+
+    static func isSilent(_ audio: AudioData) -> Bool {
+        isSilent(samples: audio.samples[...], sampleRate: audio.sampleRate)
+    }
+
+    private static func isSilent(samples: ArraySlice<Float>, sampleRate: Double) -> Bool {
+        let total = samples.count
+        guard total > 0, sampleRate > 0 else { return true }
+        let frameSize = max(1, Int(sampleRate * 0.05)) // janelas de 50 ms
+        var frames: [(rms: Float, zcr: Float)] = []
+        var pos = samples.startIndex
+        let endIdx = samples.endIndex
+        while pos < endIdx {
+            let next = min(endIdx, pos + frameSize)
+            let n = next - pos
+            // Descarta rabo minúsculo no fim do arquivo para não derrubar o piso de ruído.
+            if !frames.isEmpty && n < frameSize / 2 { break }
             var sum: Float = 0
-            for i in start..<end { sum += samples[i] * samples[i] }
-            levels.append(sqrt(sum / Float(end - start)))
-            start = end
+            var crossings = 0
+            var prev = samples[pos]
+            sum += prev * prev
+            if n > 1 {
+                var i = samples.index(after: pos)
+                while i < next {
+                    let cur = samples[i]
+                    sum += cur * cur
+                    if (prev >= 0 && cur < 0) || (prev < 0 && cur >= 0) { crossings += 1 }
+                    prev = cur
+                    i = samples.index(after: i)
+                }
+            }
+            let rms = sqrt(sum / Float(n))
+            let zcr = n > 1 ? Float(crossings) / Float(n - 1) : 0
+            frames.append((rms, zcr))
+            pos = next
         }
-        guard let loudest = levels.max(), let quietest = levels.min() else { return true }
-        if loudest < 0.02 { return true }
-        if loudest >= 0.03 { return false }
-        return loudest < quietest * 1.8
+        guard !frames.isEmpty else { return true }
+
+        let byRMS = frames.sorted { $0.rms < $1.rms }
+        // Piso robusto (percentil 20): imune a 1–2 buffers iniciais zerados do microfone.
+        let floor = byRMS[byRMS.count / 5].rms
+        // Nível sustentado (3ª janela mais alta = ≥ 150 ms): ignora cliques curtos de tecla e bipes.
+        let sustainedIndex = byRMS.count >= 3 ? byRMS.count - 3 : byRMS.count - 1
+        let sustained = byRMS[sustainedIndex].rms
+
+        if sustained < 0.02 { return true }
+        let aboveFloor = sustained >= floor * 1.8
+        if sustained < 0.03 { return !aboveFloor }
+        if aboveFloor { return false }
+
+        // Áudio ≥ 0,03 porém plano (sem variação sobre o piso): separa chiado/ventilador constante
+        // (ZCR alto) de fala curta que preenche toda a gravação (vogais têm ZCR baixo).
+        let topCount = max(1, min(byRMS.count, max(3, byRMS.count / 3)))
+        let topZCR = byRMS.suffix(topCount).map(\.zcr).sorted()
+        let medianZCR = topZCR[topZCR.count / 2]
+        return medianZCR > 0.20
+    }
+
+    /// Filtro passa-alta Butterworth de 2ª ordem (Direct Form II Transposed).
+    private static func highPass(_ input: UnsafePointer<Float>, count: Int, sampleRate: Double, cutoff: Double) -> [Float] {
+        guard sampleRate > cutoff * 2 else { return Array(UnsafeBufferPointer(start: input, count: count)) }
+        let omega = 2.0 * Double.pi * cutoff / sampleRate
+        let cosW = cos(omega)
+        let alpha = sin(omega) / sqrt(2.0)
+        let a0 = 1.0 + alpha
+        let b0 = Float(((1.0 + cosW) / 2.0) / a0)
+        let b1 = Float(-(1.0 + cosW) / a0)
+        let b2 = b0
+        let a1 = Float((-2.0 * cosW) / a0)
+        let a2 = Float((1.0 - alpha) / a0)
+
+        var out = [Float](repeating: 0, count: count)
+        var z1: Float = 0
+        var z2: Float = 0
+        for i in 0..<count {
+            let x = input[i]
+            let y = b0 * x + z1
+            z1 = b1 * x - a1 * y + z2
+            z2 = b2 * x - a2 * y
+            out[i] = y
+        }
+        return out
     }
 }
 
