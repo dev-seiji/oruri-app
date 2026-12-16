@@ -184,7 +184,22 @@ import Testing
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(!warned)
-        #expect(requestedUIDs == ["usb-mic-1", "usb-mic-1", "usb-mic-1", nil]) // inicial + 2 tentativas + fallback no padrão
+        #expect(requestedUIDs == ["usb-mic-1", nil]) // UID que não existe no sistema: vai direto para o padrão, sem esperar
+        if let result = recorder.stop() { try? FileManager.default.removeItem(at: result.url) }
+    }
+
+    /// Ao cair para o microfone do sistema, avisa exatamente uma vez, mesmo com várias trocas na mesma gravação.
+    @Test func fallbackToDefaultIsReportedOnce() async throws {
+        let recorder = makeRecorder()
+        recorder.connectInput = { _ in }
+        recorder.disconnectInput = {}
+        recorder.reconnectDelay = 0.01
+        var fallbacks = 0
+        recorder.onFellBackToDefault = { fallbacks += 1 }
+        try recorder.start(deviceUID: "usb-mic-1")
+        try await changeMicrophone(of: recorder)
+        try await changeMicrophone(of: recorder)
+        #expect(fallbacks == 1)
         if let result = recorder.stop() { try? FileManager.default.removeItem(at: result.url) }
     }
 }

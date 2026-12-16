@@ -426,6 +426,7 @@
  "Usage": "使用量",
  "Useful when dictating in bursts": "区切りながら音声入力するときに便利です",
  "Uses Apple's speech recognizer. Audio stays on this Mac when the language supports on-device recognition. The first use asks for Speech Recognition permission.": "Appleの音声認識を使います。言語がオンデバイス認識に対応していれば、音声はこのMacから出ません。初回は音声認識の許可を求められます。",
+ "Using the system microphone · the one you chose stopped responding": "システムのマイクを使用中 · 選択したマイクが応答しなくなりました",
  "Verbatim in AI & terminal apps": "AIアプリとターミナルではそのまま入力",
  "Waiting for your click…": "クリックを待っています…",
  "Welcome to Oruri": "Oruriへようこそ",

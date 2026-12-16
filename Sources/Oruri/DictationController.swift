@@ -35,6 +35,9 @@ final class DictationController {
             self.stop()
             self.state.showHUD(T("Microphone changed · recording stopped early"), seconds: 15)
         }
+        recorder.onFellBackToDefault = { [weak self] in
+            self?.state.showHUD(T("Using the system microphone · the one you chose stopped responding"), seconds: 8)
+        }
         hotkeys.onStart = { [weak self] in self?.start() }
         hotkeys.onStop = { [weak self] in self?.stop() }
         hotkeys.onCancel = { [weak self] in self?.cancel() }

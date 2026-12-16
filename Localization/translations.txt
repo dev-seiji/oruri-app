@@ -2274,6 +2274,11 @@ es: El micrófono cambió · la grabación se detuvo antes
 pt: O microfone mudou · a gravação parou antes
 ja: マイクが切り替わり、録音が途中で止まりました
 
+@ Using the system microphone · the one you chose stopped responding
+es: Usando el micrófono del sistema · el que elegiste dejó de responder
+pt: Usando o microfone do sistema · o que você escolheu parou de responder
+ja: システムのマイクを使用中 · 選択したマイクが応答しなくなりました
+
 @ Long dictations are no longer cut short: if the AI cleanup drops a large part of your text or its ending, Oruri pastes the full text.
 es: Los dictados largos ya no salen cortados: si la limpieza con IA pierde una buena parte de tu texto o el final, Oruri pega el texto completo.
 pt: Ditados longos não saem mais cortados: se a limpeza por IA cortar boa parte do texto ou o final, o Oruri cola o texto completo.

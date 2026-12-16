@@ -45,6 +45,9 @@ final class AudioRecorder {
     var onLevel: ((Float) -> Void)?
     /// Chamado (na main thread) quando o microfone mudou e não deu para religar: o que já foi gravado continua no arquivo.
     var onInterrupted: (() -> Void)?
+    /// Chamado (na main thread), no máximo 1 vez por gravação, quando o microfone escolhido não serve e a gravação segue no padrão do sistema.
+    var onFellBackToDefault: (() -> Void)?
+    private var notifiedFallback = false
 
     /// Liga e desliga o microfone. Os testes trocam estas duas, porque não usam um microfone de verdade.
     lazy var connectInput: (String?) throws -> Void = { [unowned self] in try connectMicrophone($0) }
@@ -138,6 +141,7 @@ final class AudioRecorder {
         self.deviceUID = deviceUID
         connection += 1
         changes = 0
+        notifiedFallback = false
         reconnecting = false
         lastDefaultDeviceID = Self.defaultInputDeviceID()
         do {
@@ -163,9 +167,14 @@ final class AudioRecorder {
 
     private func connectMicrophone(_ deviceUID: String?) throws {
         // Se o microfone escolhido sumiu ou recusou a seleção, fica no padrão do sistema.
-        if let deviceUID, let deviceID = Self.deviceID(forUID: deviceUID) {
-            if !Self.setInputDevice(deviceID, on: engine) {
-                engine = AVAudioEngine()
+        if let deviceUID {
+            if let deviceID = Self.deviceID(forUID: deviceUID) {
+                if !Self.setInputDevice(deviceID, on: engine) {
+                    engine = AVAudioEngine()
+                    noteFallback("selection refused")
+                }
+            } else {
+                noteFallback("device not found")
             }
         }
         let input = engine.inputNode
@@ -177,6 +186,14 @@ final class AudioRecorder {
         }
         engine.prepare()
         try engine.start()
+    }
+
+    /// Avisa a pessoa (uma vez por gravação) que o microfone escolhido foi trocado pelo padrão. O log não leva nomes nem textos.
+    private func noteFallback(_ reason: String) {
+        Self.log.warning("chosen microphone unavailable (\(reason, privacy: .public)); using the system default")
+        guard !notifiedFallback else { return }
+        notifiedFallback = true
+        DispatchQueue.main.async { [weak self] in self?.onFellBackToDefault?() }
     }
 
     private func handleRouteChange() {
@@ -205,8 +222,10 @@ final class AudioRecorder {
         connecting = true
         lock.unlock()
         onLevel?(0)
-        // Se um microfone específico já falhou 2 vezes (ex.: desconectou), tenta o padrão do sistema.
-        let targetUID = attempt >= 3 ? nil : deviceUID
+        // Regra: vai para o padrão se o microfone escolhido sumiu (esperar não adianta) ou se já falhou 2 vezes
+        // (as 2 últimas das 4 tentativas); nos outros casos insiste nele, pois AirPods podem demorar a voltar.
+        var targetUID = deviceUID
+        if let uid = deviceUID, attempt >= 3 || Self.deviceID(forUID: uid) == nil { targetUID = nil }
         lastDefaultDeviceID = Self.defaultInputDeviceID()
         do {
             try connectInput(targetUID)
@@ -215,6 +234,7 @@ final class AudioRecorder {
             lock.unlock()
             reconnecting = false
             connectedAt = Date()
+            if deviceUID != nil, targetUID == nil { noteFallback("reconnect attempt \(attempt)") }
             Self.log.notice("reconnected microphone on attempt \(attempt)")
         } catch {
             lock.lock()
