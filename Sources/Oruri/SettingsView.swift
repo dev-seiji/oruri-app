@@ -1106,6 +1106,11 @@ struct UpdatesPane: View {
 
     /// Notas de versão do Oruri, da mais nova para a mais antiga.
     private let releases: [(version: String, date: String, notes: [String])] = [
+        ("0.7.3", "December 2026", [
+            "Background noise no longer turns into made-up words like \"E aí\", and real speech after a pause is kept.",
+            "Holding the shortcut no longer stops listening by itself, and if the microphone you chose stops responding, Oruri tells you it's using the system microphone.",
+            "The Oruri logo keeps its colors inside the app, even with tinted icons in macOS.",
+        ]),
         ("0.7.2", "December 2026", [
             "Long dictations are no longer cut short: if the AI cleanup drops a large part of your text or its ending, Oruri pastes the full text.",
             "If your microphone changes while you're recording, Oruri keeps recording; if it can't, it tells you.",

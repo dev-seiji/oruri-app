@@ -2279,6 +2279,21 @@ es: Usando el micrófono del sistema · el que elegiste dejó de responder
 pt: Usando o microfone do sistema · o que você escolheu parou de responder
 ja: システムのマイクを使用中 · 選択したマイクが応答しなくなりました
 
+@ Background noise no longer turns into made-up words like "E aí", and real speech after a pause is kept.
+es: El ruido de fondo ya no se convierte en palabras inventadas como "E aí", y se conserva el habla real después de una pausa.
+pt: Ruído de fundo não vira mais palavras inventadas como "E aí", e a fala real depois de uma pausa é mantida.
+ja: 背景の雑音が「E aí」のような存在しない言葉になることはなくなり、間を置いたあとの実際の発話も残ります。
+
+@ Holding the shortcut no longer stops listening by itself, and if the microphone you chose stops responding, Oruri tells you it's using the system microphone.
+es: Mantener pulsado el atajo ya no deja de escuchar por sí solo, y si el micrófono que elegiste deja de responder, Oruri te avisa que usa el micrófono del sistema.
+pt: Segurar o atalho não para mais de ouvir sozinho, e se o microfone que você escolheu parar de responder, o Oruri avisa que está usando o microfone do sistema.
+ja: ショートカットを押し続けている間に聞き取りが勝手に止まることはなくなりました。選んだマイクが応答しなくなったときは、システムのマイクを使っていることをOruriが知らせます。
+
+@ The Oruri logo keeps its colors inside the app, even with tinted icons in macOS.
+es: El logo de Oruri conserva sus colores dentro de la app, incluso con los íconos tintados de macOS.
+pt: O logo do Oruri mantém as cores dentro do app, mesmo com os ícones tingidos do macOS.
+ja: macOSでアイコンに色合いを付けていても、アプリ内のOruriのロゴは本来の色のまま表示されます。
+
 @ Long dictations are no longer cut short: if the AI cleanup drops a large part of your text or its ending, Oruri pastes the full text.
 es: Los dictados largos ya no salen cortados: si la limpieza con IA pierde una buena parte de tu texto o el final, Oruri pega el texto completo.
 pt: Ditados longos não saem mais cortados: se a limpeza por IA cortar boa parte do texto ou o final, o Oruri cola o texto completo.
