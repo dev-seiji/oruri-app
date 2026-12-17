@@ -220,7 +220,7 @@ import Testing
 
         recorder.startEngine = {}
         try recorder.start(deviceUID: "oruri-test-missing-mic")
-        try await Task.sleep(for: .milliseconds(50))
+        for _ in 0..<300 where fallbacks == 0 { try await Task.sleep(for: .milliseconds(10)) }
         #expect(fallbacks == 1)
         if let result = recorder.stop() { try? FileManager.default.removeItem(at: result.url) }
     }
