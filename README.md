@@ -150,10 +150,10 @@ During development you can also use `swift run`.
 | `Sources/Oruri/Delivery.swift` | Paste/type into the focused app, media keys, launch at login, post-record hook |
 | `Sources/Oruri/HotkeyMonitor.swift` | Global hold-to-talk / double-tap trigger keys |
 | `Sources/Oruri/DictationController.swift` | Orchestrates record → transcribe → clean → deliver → history |
-| `Sources/Oruri/ContentView.swift` | Main window, top bar, appearance button, Pro window |
-| `Sources/Oruri/HomeView.swift` | Home: microphone, stats, recent cards, full history |
+| `Sources/Oruri/ContentView.swift` | Main window, side rail, top bar, appearance button, Pro window |
+| `Sources/Oruri/HomeView.swift` | Home: song line, stats, recent dictations, full history |
 | `Sources/Oruri/DictionaryView.swift` | Custom dictionary |
-| `Sources/Oruri/SettingsView.swift` | Settings drawer, its sections and Help |
+| `Sources/Oruri/SettingsView.swift` | Settings drawer, its sections, Usage and Help |
 | `Sources/Oruri/OnboardingView.swift` | First-run onboarding |
 | `Sources/Oruri/RecordingIndicator.swift` | Recording bubble: app icon and voice lines, above the Dock |
 | `Sources/Oruri/OllamaService.swift` | Checks whether Ollama is running and starts it without the Terminal |
