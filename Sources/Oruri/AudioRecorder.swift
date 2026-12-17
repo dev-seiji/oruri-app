@@ -22,7 +22,7 @@ final class AudioRecorder {
     private(set) var url: URL?
     private var startedAt: Date?
     private var connectedAt: Date?
-    private var deviceUID: String?
+    private(set) var deviceUID: String?
     private var configObserver: NSObjectProtocol?
     private var defaultDeviceListener: AudioObjectPropertyListenerBlock?
     private var lastDefaultDeviceID: AudioDeviceID = 0
@@ -192,7 +192,10 @@ final class AudioRecorder {
             }
         }
         try startEngine()
-        if let fallbackReason { noteFallback(fallbackReason) }
+        if let fallbackReason {
+            noteFallback(fallbackReason)
+            self.deviceUID = nil // já está no padrão: o ouvinte do microfone padrão volta a valer
+        }
     }
 
     /// Avisa a pessoa (uma vez por gravação) que o microfone escolhido foi trocado pelo padrão. O log não leva nomes nem textos.
@@ -241,7 +244,10 @@ final class AudioRecorder {
             lock.unlock()
             reconnecting = false
             connectedAt = Date()
-            if deviceUID != nil, targetUID == nil { noteFallback("reconnect attempt \(attempt)") }
+            if deviceUID != nil, targetUID == nil {
+                noteFallback("reconnect attempt \(attempt)")
+                deviceUID = nil // já está no padrão: o ouvinte do microfone padrão volta a valer
+            }
             Self.log.notice("reconnected microphone on attempt \(attempt)")
         } catch {
             lock.lock()

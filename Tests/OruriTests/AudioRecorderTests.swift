@@ -187,6 +187,7 @@ import Testing
         }
         #expect(!warned)
         #expect(requestedUIDs == ["usb-mic-1", nil]) // UID que não existe no sistema: vai direto para o padrão, sem esperar
+        #expect(recorder.deviceUID == nil) // depois da queda, o gravador passa a seguir o padrão do sistema
         if let result = recorder.stop() { try? FileManager.default.removeItem(at: result.url) }
     }
 
