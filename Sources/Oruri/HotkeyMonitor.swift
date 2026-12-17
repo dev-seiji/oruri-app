@@ -52,7 +52,8 @@ final class HotkeyMonitor {
     private static let doubleTapWindow: TimeInterval = 0.45
     /// Sem gravação, um "pressionado" com mais que isso perdeu o evento de soltar; com gravação, o teto é `maxHold`.
     var staleAfterIdle: TimeInterval = 1.5
-    var maxHold: TimeInterval = 300
+    /// Bem acima do limite de 5 min de gravação longa do DictationController, para um ditado longo nunca cair aqui.
+    var maxHold: TimeInterval = 3600
 
     /// O soltar se perdeu (Secure Input, troca de app, suspensão)? Só vale se não há debounce de soltar em curso.
     private var pressIsStale: Bool {
@@ -137,7 +138,8 @@ final class HotkeyMonitor {
         // Atalho composto só de modificadoras (ex.: ⌃⇧): começa quando todas estão juntas, só termina ao soltar uma delas
         // (uma modificadora extra durante o gesto não derruba a gravação).
         if activeModifierCombo != nil, flags.isSuperset(of: activeModifierCombo!.modifiers), pressIsStale {
-            // Soltar perdido: descarta o estado preso e trata como um novo aperto.
+            // Soltar perdido: com gravação ativa o aperto encerra o ditado; sem gravação, vira um novo aperto.
+            if isRecording() { stopAfterLostRelease(); return }
             activeModifierCombo = nil
             pressedAt = nil
         }
@@ -222,8 +224,22 @@ final class HotkeyMonitor {
         DispatchQueue.main.asyncAfter(deadline: .now() + releaseDebounce, execute: item)
     }
 
+    /// O soltar se perdeu com gravação ativa: o aperto novo encerra (transcreve), nunca reinicia um hold que poderia cancelar.
+    private func stopAfterLostRelease() {
+        pendingRelease?.cancel()
+        pendingRelease = nil
+        pendingTapCancel?.cancel()
+        pendingTapCancel = nil
+        pressedAt = nil
+        activeModifierCombo = nil
+        activeComboKey = nil
+        locked = false
+        onStop()
+    }
+
     private func pressed() {
         let stale = pressIsStale
+        if stale && isRecording() { stopAfterLostRelease(); return }
         pendingRelease?.cancel()
         pendingRelease = nil
         pendingTapCancel?.cancel()

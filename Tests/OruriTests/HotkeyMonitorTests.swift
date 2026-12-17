@@ -140,10 +140,33 @@ import Testing
         h.advance(2)
         h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
         #expect(h.starts == 2)
-        // Com gravação ainda ativa, vale o teto de `maxHold`.
+    }
+
+    /// Gravação ativa e soltar perdido: abaixo de `maxHold` o evento duplicado é ignorado, sem reiniciar nem cancelar.
+    @Test func duplicatePressBelowMaxHoldWhileRecordingIsIgnored() {
+        let h = Harness(triggers: ["Fn"], releaseDebounce: 0)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
+        h.advance(301) // passou do antigo teto de 300 s, ainda abaixo do novo
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
+        #expect(h.starts == 1 && h.stops == 0 && h.cancels == 0 && h.recording)
+        h.advance(0.1)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: []) // soltar tardio é um hold longo: encerra
+        #expect(h.stops == 1 && h.cancels == 0)
+    }
+
+    /// Passou de `maxHold` com gravação ativa e soltar perdido: o próximo aperto encerra (nunca cancela) e o seguinte começa outro ditado.
+    @Test func pressAfterMaxHoldWhileRecordingStopsInsteadOfCancelling() async throws {
+        let h = Harness(triggers: ["Fn"], releaseDebounce: 0)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
         h.advance(h.monitor.maxHold + 1)
         h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
-        #expect(h.starts == 2 && h.stops == 0 && h.recording) // já grava: não duplica, mas o estado foi reiniciado
+        #expect(h.stops == 1 && h.cancels == 0 && !h.recording)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: []) // soltar do aperto que encerrou: sem efeito
+        h.advance(0.1)
+        h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
+        #expect(h.starts == 2 && h.recording)
+        try await Task.sleep(for: .milliseconds(550)) // nenhum descarte pendente pode derrubar a gravação nova
+        #expect(h.cancels == 0 && h.recording)
     }
 
     /// Evento duplicado durante um hold normal continua ignorado (pressedAt não muda).
