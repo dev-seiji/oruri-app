@@ -51,6 +51,18 @@ final class AudioRecorder {
 
     /// Liga e desliga o microfone. Os testes trocam estas duas, porque não usam um microfone de verdade.
     lazy var connectInput: (String?) throws -> Void = { [unowned self] in try connectMicrophone($0) }
+    /// Parte do `connectMicrophone` que depende do hardware (formato, tap, start); os testes trocam por um de mentira.
+    lazy var startEngine: () throws -> Void = { [unowned self] in
+        let input = engine.inputNode
+        let inputFormat = input.outputFormat(forBus: 0)
+        guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else { throw RecorderError.noInputDevice }
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 2048, format: inputFormat) { [weak self] buffer, _ in
+            self?.process(buffer)
+        }
+        engine.prepare()
+        try engine.start()
+    }
     lazy var disconnectInput: () -> Void = { [unowned self] in
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
@@ -167,25 +179,20 @@ final class AudioRecorder {
 
     private func connectMicrophone(_ deviceUID: String?) throws {
         // Se o microfone escolhido sumiu ou recusou a seleção, fica no padrão do sistema.
+        // O aviso só sai depois que o padrão realmente iniciou; se ele também falhar, não há "usando o microfone do sistema".
+        var fallbackReason: String?
         if let deviceUID {
             if let deviceID = Self.deviceID(forUID: deviceUID) {
                 if !Self.setInputDevice(deviceID, on: engine) {
                     engine = AVAudioEngine()
-                    noteFallback("selection refused")
+                    fallbackReason = "selection refused"
                 }
             } else {
-                noteFallback("device not found")
+                fallbackReason = "device not found"
             }
         }
-        let input = engine.inputNode
-        let inputFormat = input.outputFormat(forBus: 0)
-        guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else { throw RecorderError.noInputDevice }
-        input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 2048, format: inputFormat) { [weak self] buffer, _ in
-            self?.process(buffer)
-        }
-        engine.prepare()
-        try engine.start()
+        try startEngine()
+        if let fallbackReason { noteFallback(fallbackReason) }
     }
 
     /// Avisa a pessoa (uma vez por gravação) que o microfone escolhido foi trocado pelo padrão. O log não leva nomes nem textos.

@@ -204,4 +204,23 @@ import Testing
         #expect(fallbacks == 1)
         if let result = recorder.stop() { try? FileManager.default.removeItem(at: result.url) }
     }
+
+    /// O aviso de "usando o microfone do sistema" só sai se o padrão realmente iniciou (UID inexistente força o caminho de queda).
+    @Test func fallbackNoticeWaitsForTheDefaultMicToStart() async throws {
+        let recorder = makeRecorder()
+        recorder.disconnectInput = {}
+        recorder.stallTimeout = 0
+        var fallbacks = 0
+        recorder.onFellBackToDefault = { fallbacks += 1 }
+        recorder.startEngine = { throw AudioRecorder.RecorderError.noInputDevice }
+        #expect(throws: (any Error).self) { try recorder.start(deviceUID: "oruri-test-missing-mic") }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(fallbacks == 0)
+
+        recorder.startEngine = {}
+        try recorder.start(deviceUID: "oruri-test-missing-mic")
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(fallbacks == 1)
+        if let result = recorder.stop() { try? FileManager.default.removeItem(at: result.url) }
+    }
 }
