@@ -1106,6 +1106,10 @@ struct UpdatesPane: View {
 
     /// Notas de versão do Oruri, da mais nova para a mais antiga.
     private let releases: [(version: String, date: String, notes: [String])] = [
+        ("0.7.4", "December 2026", [
+            "A recording longer than 5 minutes is no longer thrown away if the shortcut's release is lost: pressing it again stops and transcribes.",
+            "The \"using the system microphone\" notice only appears once the system microphone really started, and the voice level no longer stays lit after you stop.",
+        ]),
         ("0.7.3", "December 2026", [
             "Background noise no longer turns into made-up words like \"E aí\", and real speech after a pause is kept.",
             "Holding the shortcut no longer stops listening by itself, and if the microphone you chose stops responding, Oruri tells you it's using the system microphone.",

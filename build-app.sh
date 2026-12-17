@@ -26,8 +26,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleDisplayName</key><string>Oruri</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.7.3</string>
-    <key>CFBundleVersion</key><string>34</string>
+    <key>CFBundleShortVersionString</key><string>0.7.4</string>
+    <key>CFBundleVersion</key><string>35</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

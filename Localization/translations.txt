@@ -2308,3 +2308,13 @@ ja: 録音中にマイクが切り替わっても録音を続けます。続け�
 es: Diciembre de 2026
 pt: Dezembro de 2026
 ja: 2026年12月
+
+@ A recording longer than 5 minutes is no longer thrown away if the shortcut's release is lost: pressing it again stops and transcribes.
+es: Una grabación de más de 5 minutos ya no se descarta si se pierde el soltado del atajo: al pulsarlo de nuevo, se detiene y se transcribe.
+pt: Uma gravação de mais de 5 minutos não é mais descartada se o soltar do atalho se perder: ao apertar de novo, ela para e é transcrita.
+ja: ショートカットを離した操作が検出されなくても、5分を超える録音は破棄されなくなりました。もう一度押すと録音を止めて文字起こしします。
+
+@ The "using the system microphone" notice only appears once the system microphone really started, and the voice level no longer stays lit after you stop.
+es: El aviso de "usando el micrófono del sistema" solo aparece cuando ese micrófono realmente arrancó, y el nivel de voz ya no se queda encendido al parar.
+pt: O aviso de "usando o microfone do sistema" só aparece quando esse microfone realmente iniciou, e o nível da voz não fica mais aceso depois que você para.
+ja: 「システムのマイクを使用中」の通知は、そのマイクが実際に動き始めたときだけ表示されます。また、録音を止めたあとに音量表示が点いたままになることはなくなりました。

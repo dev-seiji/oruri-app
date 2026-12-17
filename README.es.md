@@ -32,7 +32,7 @@ También transcribe los archivos de audio y vídeo que arrastras sobre ella, uno
 > [!NOTE]
 > Proyecto de portafolio, hecho con vibe coding junto con Claude Code: no hay app lista para descargar. Compílala desde el código (ver [Cómo empezar](#cómo-empezar)).
 
-**Versión actual: 0.7.3** — las notas completas están en [CHANGELOG.md](CHANGELOG.md) (en inglés) y en Settings › Updates, dentro de la app.
+**Versión actual: 0.7.4** — las notas completas están en [CHANGELOG.md](CHANGELOG.md) (en inglés) y en Settings › Updates, dentro de la app.
 
 El nombre viene de la ōruri (オオルリ), un pájaro azul y cantor de Japón; el nombre significa "gran lapislázuli".
 
@@ -43,7 +43,7 @@ para aprender cómo se comportan las herramientas de IA dentro de una app real. 
 probaba cada versión en mi Mac y aprobaba cada cambio; Claude escribía el código. Por el camino:
 
 - una hoja de ruta de 29 puntos, hechos uno a uno, de la idea a la versión terminada (de la 0.1.0 a la 0.7.1, ver [CHANGELOG.md](CHANGELOG.md));
-- cada cambio pasa por `./qa.sh`: 92 pruebas automáticas (números escritos con letras, correcciones habladas, protecciones de la IA,
+- cada cambio pasa por `./qa.sh`: 95 pruebas automáticas (números escritos con letras, correcciones habladas, protecciones de la IA,
   detección de silencio…), una revisión de las traducciones en los 4 idiomas de la interfaz, la compilación y la app abriéndose;
 - dos análisis de Claude Security, con todos los hallazgos confirmados corregidos (en la 0.5.7 y en la 0.7.1);
 - decisiones basadas en mediciones reales, como las cabeceras de límite de Groq y la velocidad de Ollama en un Mac de 8 GB.

@@ -2,6 +2,11 @@
 
 All notable changes to Oruri, newest first. The same notes are in the app under Settings › Updates.
 
+## 0.7.4 — December 2026
+
+- A recording longer than 5 minutes is no longer thrown away if the shortcut's release is lost: pressing it again stops and transcribes.
+- The "using the system microphone" notice only appears once the system microphone really started, and the voice level no longer stays lit after you stop.
+
 ## 0.7.3 — December 2026
 
 - Background noise no longer turns into made-up words like "E aí", and real speech after a pause is kept.

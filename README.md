@@ -32,7 +32,7 @@ It also transcribes audio and video files you drop on it, one after another.
 > [!NOTE]
 > A portfolio project, vibe coded with Claude Code: there's no ready-made app to download. Build it from source (see [Get started](#get-started)).
 
-**Current version: 0.7.3** — full release notes in [CHANGELOG.md](CHANGELOG.md) and in the app under Settings › Updates.
+**Current version: 0.7.4** — full release notes in [CHANGELOG.md](CHANGELOG.md) and in the app under Settings › Updates.
 
 Oruri is named after the ōruri (オオルリ), a blue songbird from Japan whose name means "great lapis lazuli".
 
@@ -43,7 +43,7 @@ tools behave inside a real app. I described what I wanted in plain language, tes
 approved each change; Claude wrote the code. Along the way:
 
 - a roadmap of 29 items, taken one at a time from idea to release (versions 0.1.0 to 0.7.1, see [CHANGELOG.md](CHANGELOG.md));
-- every change goes through `./qa.sh`: 92 automated tests (number words, spoken corrections, AI safety checks, silence
+- every change goes through `./qa.sh`: 95 automated tests (number words, spoken corrections, AI safety checks, silence
   detection…), a translation check for the 4 interface languages, the build and a launch check;
 - two Claude Security scans, with every confirmed finding fixed (in 0.5.7 and 0.7.1);
 - decisions backed by real measurements, such as Groq's rate-limit headers and Ollama's speed on an 8 GB Mac.
