@@ -26,7 +26,11 @@ final class DictationController {
     init(state: AppState) {
         self.state = state
         recorder.onLevel = { [weak state] level in
-            DispatchQueue.main.async { state?.audioLevel = level }
+            // Bloco já enfileirado pode rodar depois de stop()/cancel() zerar o nível: só vale gravando.
+            DispatchQueue.main.async {
+                guard let state, state.phase == .recording else { return }
+                state.audioLevel = level
+            }
         }
         recorder.onInterrupted = { [weak self] in
             guard let self else { return }
