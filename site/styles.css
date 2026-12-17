@@ -61,7 +61,7 @@ kbd { display: inline-block; min-width: 1.9em; padding: 1px 8px; border: 1px sol
 
 /* ---------- navegação ---------- */
 .nav { position: fixed; inset: 0 0 auto; z-index: 50; height: 64px; color: #fff; transition: background-color .35s, color .35s, box-shadow .35s; }
-.nav.stuck { color: var(--ink); background: var(--bg); background: color-mix(in srgb, var(--bg) 84%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); box-shadow: 0 1px 0 var(--line); }
+.nav.stuck { color: var(--ink); background: var(--bg); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); box-shadow: 0 1px 0 var(--line); }
 .nav-in { width: min(1180px, 100% - 32px); margin-inline: auto; height: 100%; display: flex; align-items: center; gap: 20px; }
 .brand { display: flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; }
 .tile { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(#2A62C2, #14397E); display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18), 0 6px 16px -8px rgb(15 35 80 / .8); }
@@ -187,7 +187,7 @@ html.anim [data-reveal].in { opacity: 1; translate: 0 0; }
 .steps li { display: flex; gap: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line); color: var(--muted); transition: background-color .4s, border-color .4s, color .4s; }
 .steps strong { display: block; color: var(--ink); font-weight: 650; margin-bottom: 2px; }
 .steps .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--soft); color: var(--muted); transition: background-color .4s, color .4s; }
-.steps li.on { background: var(--brand-soft); border-color: rgb(30 80 162 / .35); border-color: color-mix(in srgb, var(--brand) 35%, transparent); color: var(--ink); }
+.steps li.on { background: var(--brand-soft); border-color: rgb(30 80 162 / .35); color: var(--ink); }
 .steps li.on .n { background: var(--brand); color: var(--bg); }
 
 .window { position: relative; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 40px 80px -40px rgb(15 35 80 / .45); margin-bottom: 34px; }
@@ -222,7 +222,7 @@ html.anim .demo[data-phase="idle"] .said, html.anim .demo[data-phase="hold"] .sa
 .demo[data-phase="work"] .b-dots { display: flex; }
 .demo[data-phase="pasted"] .b-ok { display: block; }
 html.anim .demo[data-phase="pasted"] .pasted { animation: flash 2.4s var(--ease); }
-@keyframes flash { 0% { background: rgb(201 154 30 / .4); background: color-mix(in srgb, var(--gold) 40%, transparent); } 100% { background: transparent; } }
+@keyframes flash { 0% { background: rgb(201 154 30 / .4); } 100% { background: transparent; } }
 @media (max-width: 860px) {
   .demo { grid-template-columns: minmax(0, 1fr); }
   .window { order: -1; }
@@ -237,7 +237,7 @@ html.anim .demo[data-phase="pasted"] .pasted { animation: flash 2.4s var(--ease)
 .label { font-size: 13.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 .spoken { font-size: clamp(19px, 2.2vw, 24px); line-height: 1.45; margin-bottom: 22px; }
 /* risco por fundo: funciona quando a frase quebra em duas linhas */
-.spoken s { text-decoration: none; color: var(--muted); color: color-mix(in srgb, var(--ink) 40%, transparent); background: linear-gradient(var(--rec), var(--rec)) no-repeat 0 58% / 100% 2.5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.spoken s { text-decoration: none; color: var(--muted); background: linear-gradient(var(--rec), var(--rec)) no-repeat 0 58% / 100% 2.5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .written { font: 700 clamp(26px, 3.4vw, 38px)/1.15 var(--serif); color: var(--brand); }
 .note { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
 
@@ -252,7 +252,7 @@ html.anim .fix-cards { position: relative; display: block; min-height: 340px; }
 html.anim .fix { position: absolute; inset: 0 0 auto; opacity: 0; translate: 0 24px; scale: .97; transition: opacity .5s var(--ease), translate .6s var(--ease), scale .6s var(--ease); pointer-events: none; }
 html.anim .fix.on { opacity: 1; translate: 0 0; scale: 1; pointer-events: auto; }
 html.anim .fix s { transition: color .4s .5s, background-size .5s var(--ease) .45s; color: var(--ink); background-size: 0% 2.5px; }
-html.anim .fix.on s { color: var(--muted); color: color-mix(in srgb, var(--ink) 40%, transparent); background-size: 100% 2.5px; }
+html.anim .fix.on s { color: var(--muted); background-size: 100% 2.5px; }
 html.anim .fix .written { opacity: 0; translate: 0 12px; filter: blur(6px); transition: opacity .6s .95s, translate .6s var(--ease) .95s, filter .6s .95s; }
 html.anim .fix.on .written { opacity: 1; translate: 0 0; filter: none; }
 @media (max-width: 860px) {
@@ -267,8 +267,8 @@ html.anim .fix.on .written { opacity: 1; translate: 0 0; filter: none; }
 /* ---------- cartões ---------- */
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .card-l { position: relative; overflow: hidden; padding: 28px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s var(--ease), border-color .3s, opacity .9s var(--ease), translate .9s var(--ease); }
-.card-l::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgb(30 80 162 / .14), transparent 60%); background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--brand) 14%, transparent), transparent 60%); }
-.card-l:hover { border-color: rgb(30 80 162 / .35); border-color: color-mix(in srgb, var(--brand) 35%, transparent); }
+.card-l::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgb(30 80 162 / .14), transparent 60%); }
+.card-l:hover { border-color: rgb(30 80 162 / .35); }
 .card-l:hover::before { opacity: 1; }
 .card-l > * { position: relative; }
 .card-l p { color: var(--muted); margin-top: 8px; font-size: 15.5px; }
@@ -336,3 +336,14 @@ pre code { font-size: 14.5px; line-height: 1.75; }
 .foot a { color: #fff; text-decoration: none; opacity: .85; }
 .foot a:hover { opacity: 1; text-decoration: underline; }
 .nw { white-space: nowrap; }
+
+/* color-mix() com var(): o navegador aceita a declaração ao ler o CSS e só a invalida no uso (sem color-mix o valor
+   some, não volta ao anterior). Por isso uma declaração antes não serve de reserva; as versões com color-mix ficam aqui. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .nav.stuck { background: color-mix(in srgb, var(--bg) 84%, transparent); }
+  .steps li.on { border-color: color-mix(in srgb, var(--brand) 35%, transparent); }
+  @keyframes flash { 0% { background: color-mix(in srgb, var(--gold) 40%, transparent); } 100% { background: transparent; } }
+  .spoken s, html.anim .fix.on s { color: color-mix(in srgb, var(--ink) 40%, transparent); }
+  .card-l::before { background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--brand) 14%, transparent), transparent 60%); }
+  .card-l:hover { border-color: color-mix(in srgb, var(--brand) 35%, transparent); }
+}
