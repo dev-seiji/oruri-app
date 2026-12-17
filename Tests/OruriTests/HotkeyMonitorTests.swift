@@ -191,4 +191,17 @@ import Testing
         h.monitor.handleFlags(keyCode: 59, modifierFlags: [.control, .shift])
         #expect(h.starts == 2)
     }
+
+    /// Soltar perdido sem gravação, e o aperto seguinte chega em dois eventos (⌃ e depois ⌃⇧) dentro do debounce: ainda começa.
+    @Test func staleModifierComboRecoversWithTwoStepPress() {
+        let combo = ComboShortcut(modifiers: [.control, .shift], keyCode: nil, label: "⌃⇧")
+        let h = Harness(triggers: [combo.encoded], releaseDebounce: 0.06)
+        h.monitor.handleFlags(keyCode: 59, modifierFlags: [.control, .shift])
+        #expect(h.starts == 1)
+        h.recording = false
+        h.advance(2)
+        h.monitor.handleFlags(keyCode: 59, modifierFlags: [.control])
+        h.monitor.handleFlags(keyCode: 59, modifierFlags: [.control, .shift])
+        #expect(h.starts == 2)
+    }
 }

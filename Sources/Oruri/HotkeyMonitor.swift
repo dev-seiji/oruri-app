@@ -210,7 +210,8 @@ final class HotkeyMonitor {
     private func scheduleModifierRelease() {
         guard let pressedAt else { return }
         let held = now().timeIntervalSince(pressedAt)
-        if held < Self.tapThreshold || releaseDebounce <= 0 {
+        // O debounce só protege uma gravação em curso (queda momentânea do Fn); sem gravação, soltar é imediato.
+        if held < Self.tapThreshold || releaseDebounce <= 0 || !isRecording() {
             released()
             return
         }
