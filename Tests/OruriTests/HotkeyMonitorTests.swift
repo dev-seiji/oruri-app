@@ -34,8 +34,8 @@ import Testing
 
         h.advance(1.5)
         // Queda momentânea seguida da volta da tecla Fn dentro da janela de debounce.
+        // Sem pausa entre as duas: handleFlags é síncrono, e uma pausa real poderia passar do debounce em CI lento.
         h.monitor.handleFlags(keyCode: 63, modifierFlags: [])
-        try await Task.sleep(for: .milliseconds(10))
         h.monitor.handleFlags(keyCode: 63, modifierFlags: .function)
         // Espera passar o tempo do debounce para confirmar que o cancelamento do timer funcionou.
         try await Task.sleep(for: .milliseconds(600))
